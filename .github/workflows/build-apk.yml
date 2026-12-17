@@ -471,6 +471,9 @@ jobs:
               private var lastBottomDp: Float = 0f
               private var pageLoaded: Boolean = false
               private var preferredRefreshRateHz: Int = 0
+              private var appliedModeId: Int = -1
+              private var appliedRefreshHz: Float = -1f
+              private var lastDispatchedBackP: Float = -1f
 
               private val powerManager: PowerManager? by lazy {
                   getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -486,6 +489,19 @@ jobs:
                   } catch (_: Exception) {
                       null
                   }
+              }
+              private val hasHardwareVibrator: Boolean by lazy {
+                  try { vibrator?.hasVibrator() == true } catch (_: Exception) { false }
+              }
+              private val tickHapticEffect: VibrationEffect? by lazy {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+                  } else null
+              }
+              private val clickHapticEffect: VibrationEffect? by lazy {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+                  } else null
               }
 
               private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -608,6 +624,7 @@ jobs:
                           databaseEnabled = true
                           allowFileAccess = true
                           allowContentAccess = true
+                          offscreenPreRaster = true
                           setGeolocationEnabled(false)
                           @Suppress("DEPRECATION")
                           saveFormData = false
@@ -683,21 +700,27 @@ jobs:
 
                   predictiveBackCallback = object : OnBackPressedCallback(false) {
                       override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                          lastDispatchedBackP = -1f
                           val edge = backEvent.swipeEdge
                           webView.evaluateJavascript("window.__macBackStart && window.__macBackStart($edge)", null)
                       }
 
                       override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-                          val p = String.format(java.util.Locale.US, "%.4f", backEvent.progress.coerceIn(0f, 1f))
+                          val clamped = backEvent.progress.coerceIn(0f, 1f)
+                          if (kotlin.math.abs(clamped - lastDispatchedBackP) < 0.002f) return
+                          lastDispatchedBackP = clamped
+                          val p = String.format(Locale.US, "%.4f", clamped)
                           val edge = backEvent.swipeEdge
                           webView.evaluateJavascript("window.__macBackProgress && window.__macBackProgress($p, $edge)", null)
                       }
 
                       override fun handleOnBackCancelled() {
+                          lastDispatchedBackP = -1f
                           webView.evaluateJavascript("window.__macBackCancel && window.__macBackCancel()", null)
                       }
 
                       override fun handleOnBackPressed() {
+                          lastDispatchedBackP = -1f
                           webView.evaluateJavascript(
                               "(function(){return window.__macBackCommit ? window.__macBackCommit() : (window.__macHandleBack ? window.__macHandleBack() : false);})()"
                           ) { res ->
@@ -760,53 +783,57 @@ jobs:
                       val lp = window.attributes
                       val inPowerSave = powerManager?.isPowerSaveMode == true
 
+                      var nextModeId = 0
+                      var nextRefreshHz = 0f
+
                       // Auto (0): target smooth 90 Hz instead of Android's 60 Hz WebView fallback,
                       // while automatically yielding to system 60 Hz if Battery Saver is active.
-                      if (clampedHz == 0 && inPowerSave) {
-                          lp.preferredDisplayModeId = 0
-                          lp.preferredRefreshRate = 0f
-                          window.attributes = lp
-                          return
-                      }
+                      if (!(clampedHz == 0 && inPowerSave)) {
+                          val effectiveHz = if (clampedHz == 0) 90 else clampedHz
+                          val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                              display
+                          } else {
+                              @Suppress("DEPRECATION")
+                              windowManager.defaultDisplay
+                          }
+                          if (activeDisplay != null) {
+                              val currentMode = activeDisplay.mode
+                              val sameResModes = activeDisplay.supportedModes.filter {
+                                  it.physicalWidth == currentMode.physicalWidth &&
+                                      it.physicalHeight == currentMode.physicalHeight
+                              }.ifEmpty { activeDisplay.supportedModes.toList() }
 
-                      val effectiveHz = if (clampedHz == 0) 90 else clampedHz
-                      val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                          display
-                      } else {
-                          @Suppress("DEPRECATION")
-                          windowManager.defaultDisplay
-                      }
-                      if (activeDisplay != null) {
-                          val currentMode = activeDisplay.mode
-                          val sameResModes = activeDisplay.supportedModes.filter {
-                              it.physicalWidth == currentMode.physicalWidth &&
-                                  it.physicalHeight == currentMode.physicalHeight
-                          }.ifEmpty { activeDisplay.supportedModes.toList() }
-
-                          if (sameResModes.isNotEmpty()) {
-                              val targetFloat = effectiveHz.toFloat()
-                              val exactMatch = sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - targetFloat) }
-                              val bestMode = if (exactMatch != null && kotlin.math.abs(exactMatch.refreshRate - targetFloat) <= 5f) {
-                                  exactMatch
+                              if (sameResModes.isNotEmpty()) {
+                                  val targetFloat = effectiveHz.toFloat()
+                                  val exactMatch = sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - targetFloat) }
+                                  val bestMode = if (exactMatch != null && kotlin.math.abs(exactMatch.refreshRate - targetFloat) <= 5f) {
+                                      exactMatch
+                                  } else {
+                                      sameResModes.filter { it.refreshRate >= targetFloat - 1f }
+                                          .minByOrNull { it.refreshRate }
+                                          ?: exactMatch
+                                  }
+                                  if (bestMode != null) {
+                                      nextModeId = bestMode.modeId
+                                      nextRefreshHz = bestMode.refreshRate
+                                  } else {
+                                      nextRefreshHz = targetFloat
+                                  }
                               } else {
-                                  // If exact 90Hz hardware mode isn't exposed, avoid falling down to 60Hz by choosing the lowest mode >= target
-                                  sameResModes.filter { it.refreshRate >= targetFloat - 1f }
-                                      .minByOrNull { it.refreshRate }
-                                      ?: exactMatch
-                              }
-                              if (bestMode != null) {
-                                  lp.preferredDisplayModeId = bestMode.modeId
-                                  lp.preferredRefreshRate = bestMode.refreshRate
-                              } else {
-                                  lp.preferredRefreshRate = targetFloat
+                                  nextRefreshHz = effectiveHz.toFloat()
                               }
                           } else {
-                              lp.preferredRefreshRate = effectiveHz.toFloat()
+                              nextRefreshHz = effectiveHz.toFloat()
                           }
-                      } else {
-                          lp.preferredRefreshRate = effectiveHz.toFloat()
                       }
-                      window.attributes = lp
+
+                      if (nextModeId != appliedModeId || kotlin.math.abs(nextRefreshHz - appliedRefreshHz) > 0.1f) {
+                          appliedModeId = nextModeId
+                          appliedRefreshHz = nextRefreshHz
+                          lp.preferredDisplayModeId = nextModeId
+                          lp.preferredRefreshRate = nextRefreshHz
+                          window.attributes = lp
+                      }
                   } catch (_: Exception) {}
               }
 
@@ -921,11 +948,11 @@ jobs:
                       runOnUiThread {
                           try {
                               val vib = vibrator
-                              if (vib != null && vib.hasVibrator()) {
-                                  val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ms <= 10) {
-                                      VibrationEffect.createPredefined(
-                                          if (ms <= 6) VibrationEffect.EFFECT_TICK else VibrationEffect.EFFECT_CLICK
-                                      )
+                              if (vib != null && hasHardwareVibrator) {
+                                  val effect = if (ms <= 6 && tickHapticEffect != null) {
+                                      tickHapticEffect!!
+                                  } else if (ms <= 10 && clickHapticEffect != null) {
+                                      clickHapticEffect!!
                                   } else {
                                       VibrationEffect.createOneShot(ms.coerceIn(4, 30).toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
                                   }
