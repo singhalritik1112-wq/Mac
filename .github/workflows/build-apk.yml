@@ -5,6 +5,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+concurrency:
+  group: mac-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,12 +48,11 @@ jobs:
           fi
           cp index.html android/app/src/main/assets/index.html
 
-          # 2. Extract embedded app logo from index.html & build crisp Adaptive + Round + Legacy icons
+          # 2. Extract embedded logo (pure Pillow, zero numpy overhead) & optimize APK HTML asset
           python3 -m venv .iconvenv
-          .iconvenv/bin/pip install --quiet pillow numpy
+          .iconvenv/bin/pip install --quiet pillow
           .iconvenv/bin/python3 - <<'PY'
-          import os, re, io, base64
-          import numpy as np
+          import os, re, io, math, base64
           from PIL import Image, ImageDraw
 
           src_img = None
@@ -57,34 +60,43 @@ jobs:
               src_img = Image.open('4253.png').convert('RGBA')
           else:
               html = open('index.html', 'r', encoding='utf-8').read()
-              m = re.search(r'id="mac-native-icon"[^>]*content="data:image/png;base64,([^"]+)"', html)
+              m = re.search(r'id="apple-touch-icon"[^>]*href="data:image/png;base64,([^"]+)"', html)
               if not m:
-                  m = re.search(r'id="apple-touch-icon"[^>]*href="data:image/png;base64,([^"]+)"', html)
+                  m = re.search(r'id="mac-native-icon"[^>]*content="data:image/png;base64,([^"]+)"', html)
               if not m:
                   raise RuntimeError("Embedded Mac logo not found in index.html")
               src_img = Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert('RGBA')
 
-          # Crop outer 6px edge highlight so adaptive icon has zero double-border on Realme UI
+          # Crop outer 6px edge highlight so adaptive icon has zero double-border on launchers
           cropped = src_img.crop((6, 6, src_img.width - 6, src_img.height - 6))
           ring = cropped.resize((308, 308), Image.Resampling.LANCZOS)
-          arr = np.array(ring, dtype=np.float32)
-          yy, xx = np.ogrid[:308, :308]
-          dist = np.sqrt((xx - 153.5) ** 2 + (yy - 153.5) ** 2)
-          alpha = np.clip((152.5 - dist) / (152.5 - 137.0), 0.0, 1.0)
-          alpha = alpha * alpha * (3.0 - 2.0 * alpha)
-          arr[:, :, 3] *= alpha
-          feathered = Image.fromarray(arr.astype(np.uint8), 'RGBA')
+
+          # Smoothstep radial alpha feather (pure Pillow — identical quality without numpy)
+          mask_bytes = bytearray(308 * 308)
+          idx = 0
+          for y in range(308):
+              dy = y - 153.5
+              for x in range(308):
+                  dist = math.hypot(x - 153.5, dy)
+                  t = max(0.0, min(1.0, (152.5 - dist) / 15.5))
+                  mask_bytes[idx] = int(round((t * t * (3.0 - 2.0 * t)) * 255.0))
+                  idx += 1
+          feather_mask = Image.frombytes('L', (308, 308), bytes(mask_bytes))
+          r_ch, g_ch, b_ch, a_ch = ring.split()
+          blended_a = Image.composite(a_ch, Image.new('L', (308, 308), 0), feather_mask)
+          feathered = Image.merge('RGBA', (r_ch, g_ch, b_ch, blended_a))
 
           fg432 = Image.new('RGBA', (432, 432), (0, 0, 0, 0))
           fg432.paste(feathered, (62, 62), feathered)
 
-          bg_arr = np.zeros((432, 432, 4), dtype=np.uint8)
-          yg = np.linspace(0, 1, 432)[:, None]
-          bg_arr[:, :, 0] = np.round(34 - 18 * yg).astype(np.uint8)
-          bg_arr[:, :, 1] = np.round(34 - 18 * yg).astype(np.uint8)
-          bg_arr[:, :, 2] = np.round(36 - 18 * yg).astype(np.uint8)
-          bg_arr[:, :, 3] = 255
-          full432 = Image.fromarray(bg_arr, 'RGBA')
+          # Dark vertical gradient background (#222224 -> #101012)
+          bg_rows = bytearray()
+          for y in range(432):
+              frac = y / 431.0
+              v = int(round(34 - 18 * frac))
+              vb = int(round(36 - 18 * frac))
+              bg_rows.extend(bytes((v, v, vb, 255)) * 432)
+          full432 = Image.frombytes('RGBA', (432, 432), bytes(bg_rows))
           full432.alpha_composite(feathered.resize((368, 368), Image.Resampling.LANCZOS), (32, 32))
 
           densities = [
@@ -97,15 +109,42 @@ jobs:
           for name, leg, adp in densities:
               d = f'android/app/src/main/res/mipmap-{name}'
               os.makedirs(d, exist_ok=True)
-              fg432.resize((adp, adp), Image.Resampling.LANCZOS).save(f'{d}/ic_launcher_foreground.png')
+              fg432.resize((adp, adp), Image.Resampling.LANCZOS).save(f'{d}/ic_launcher_foreground.png', optimize=True)
               leg_img = full432.resize((leg, leg), Image.Resampling.LANCZOS)
-              leg_img.save(f'{d}/ic_launcher.png')
+              leg_img.save(f'{d}/ic_launcher.png', optimize=True)
               mask = Image.new('L', (leg, leg), 0)
               ImageDraw.Draw(mask).ellipse((0, 0, leg - 1, leg - 1), fill=255)
               rnd = Image.new('RGBA', (leg, leg), (0, 0, 0, 0))
               rnd.paste(leg_img, (0, 0), mask)
-              rnd.save(f'{d}/ic_launcher_round.png')
+              rnd.save(f'{d}/ic_launcher_round.png', optimize=True)
           print("Generated all adaptive, round, and legacy icons successfully.")
+
+          # Optimize APK assets/index.html for fastest cold-start WebView parse:
+          # 1) Strip unused base64 PWA icon tag(s) (~110KB)
+          # 2) Safely minify <style> CSS and strip HTML comments/indentation in <body>
+          #    while keeping <script> blocks byte-for-byte untouched
+          asset_path = 'android/app/src/main/assets/index.html'
+          asset_html = open(asset_path, 'r', encoding='utf-8').read()
+          asset_html = re.sub(r'\s*<link id="apple-touch-icon"[^>]*/>', '', asset_html, count=1)
+          asset_html = re.sub(r'\s*<meta id="mac-native-icon"[^>]*/>', '', asset_html, count=1)
+
+          def minify_style(match):
+              css = re.sub(r'/\*[\s\S]*?\*/', '', match.group(1))
+              css = re.sub(r'\s*\n\s*', '', css)
+              css = re.sub(r'\s*([{}:;,])\s*', r'\1', css)
+              css = css.replace(';}', '}')
+              return '<style>' + css + '</style>'
+
+          asset_html = re.sub(r'<style>([\s\S]*?)</style>', minify_style, asset_html, count=1)
+          body_idx = asset_html.index('<body')
+          script_idx = asset_html.index('<script>\n    (() => {')
+          body_markup = asset_html[body_idx:script_idx]
+          body_markup = re.sub(r'<!--[\s\S]*?-->', '', body_markup)
+          body_markup = re.sub(r'\n\s+', '\n', body_markup)
+          asset_html = asset_html[:body_idx] + body_markup + asset_html[script_idx:]
+
+          open(asset_path, 'w', encoding='utf-8').write(asset_html)
+          print(f"Optimized APK assets/index.html to {len(asset_html.encode('utf-8')):,} bytes.")
           PY
           rm -rf .iconvenv
 
@@ -131,8 +170,11 @@ jobs:
 
           cat <<'EOF' > android/gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          org.gradle.parallel=true
+          org.gradle.caching=true
           android.useAndroidX=true
           android.nonTransitiveRClass=true
+          android.enableR8.fullMode=true
           EOF
 
           cat <<'EOF' > android/build.gradle
@@ -148,6 +190,14 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass macstudio2026 -keypass macstudio2026 \
             -dname "CN=Mac, OU=Studio, O=Mac, L=Delhi, S=Delhi, C=IN"
+
+          cat <<'EOF' > android/app/proguard-rules.pro
+          # Preserve WebView JavaScript bridge methods
+          -keepclassmembers class com.mac.nutritionstudio.MainActivity$MacNativeBridge {
+              @android.webkit.JavascriptInterface <methods>;
+          }
+          -keepattributes JavascriptInterface, *Annotation*
+          EOF
 
           cat <<'EOF' > android/app/build.gradle
           plugins {
@@ -178,8 +228,20 @@ jobs:
 
               buildTypes {
                   release {
-                      minifyEnabled false
+                      minifyEnabled true
+                      shrinkResources true
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                       signingConfig signingConfigs.release
+                  }
+              }
+
+              packaging {
+                  resources {
+                      excludes += [
+                          '/META-INF/{AL2.0,LGPL2.1}',
+                          'META-INF/DEPENDENCIES',
+                          'META-INF/*.kotlin_module'
+                      ]
                   }
               }
 
@@ -211,6 +273,7 @@ jobs:
 
               <application
                   android:allowBackup="true"
+                  android:enableOnBackInvokedCallback="true"
                   android:hardwareAccelerated="true"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher_round"
@@ -366,6 +429,7 @@ jobs:
           import android.net.Uri
           import android.os.Build
           import android.os.Bundle
+          import android.os.PowerManager
           import android.os.VibrationEffect
           import android.os.Vibrator
           import android.os.VibratorManager
@@ -383,6 +447,7 @@ jobs:
           import android.webkit.WebView
           import android.webkit.WebViewClient
           import android.widget.FrameLayout
+          import androidx.activity.BackEventCompat
           import androidx.activity.OnBackPressedCallback
           import androidx.activity.SystemBarStyle
           import androidx.activity.enableEdgeToEdge
@@ -395,15 +460,33 @@ jobs:
           import androidx.core.view.WindowInsetsCompat
           import androidx.webkit.WebViewAssetLoader
           import java.io.File
+          import java.util.Locale
 
           class MainActivity : AppCompatActivity() {
 
               private lateinit var rootLayout: FrameLayout
               private lateinit var webView: WebView
+              private lateinit var predictiveBackCallback: OnBackPressedCallback
               private var lastTopDp: Float = 0f
               private var lastBottomDp: Float = 0f
               private var pageLoaded: Boolean = false
               private var preferredRefreshRateHz: Int = 0
+
+              private val powerManager: PowerManager? by lazy {
+                  getSystemService(Context.POWER_SERVICE) as? PowerManager
+              }
+              private val vibrator: Vibrator? by lazy {
+                  try {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                          (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+                      } else {
+                          @Suppress("DEPRECATION")
+                          getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                      }
+                  } catch (_: Exception) {
+                      null
+                  }
+              }
 
               private var filePathCallback: ValueCallback<Array<Uri>>? = null
               private var pendingCapturePhotoUri: Uri? = null
@@ -474,9 +557,7 @@ jobs:
                   }
 
                   val prefs = getSharedPreferences("mac_prefs", Context.MODE_PRIVATE)
-                  preferredRefreshRateHz = prefs.getInt("refresh_rate_hz", 0).let {
-                      if (it == 0 || it == 60 || it == 90 || it == 120) it else 0
-                  }
+                  preferredRefreshRateHz = sanitizeRefreshRate(prefs.getInt("refresh_rate_hz", 0))
 
                   WindowCompat.setDecorFitsSystemWindows(window, false)
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -491,6 +572,10 @@ jobs:
                           WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                   }
 
+                  val statusResId = resources.getIdentifier("status_bar_height", "dimen", "android")
+                  if (statusResId > 0) {
+                      lastTopDp = resources.getDimensionPixelSize(statusResId) / resources.displayMetrics.density.coerceAtLeast(1f)
+                  }
                   val sysDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
                   rootLayout = FrameLayout(this).apply {
                       setBackgroundColor(if (sysDark) Color.BLACK else Color.parseColor("#ECECEF"))
@@ -500,6 +585,7 @@ jobs:
                       )
                   }
 
+                  WebView.setWebContentsDebuggingEnabled(false)
                   val assetLoader = WebViewAssetLoader.Builder()
                       .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
                       .build()
@@ -513,12 +599,18 @@ jobs:
                       overScrollMode = View.OVER_SCROLL_NEVER
                       isVerticalScrollBarEnabled = false
                       isHorizontalScrollBarEnabled = false
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+                      }
                       settings.apply {
                           javaScriptEnabled = true
                           domStorageEnabled = true
                           databaseEnabled = true
                           allowFileAccess = true
                           allowContentAccess = true
+                          setGeolocationEnabled(false)
+                          @Suppress("DEPRECATION")
+                          saveFormData = false
                           useWideViewPort = true
                           loadWithOverviewMode = true
                           textZoom = 100
@@ -539,6 +631,7 @@ jobs:
                           override fun onPageFinished(view: WebView, url: String?) {
                               pageLoaded = true
                               pushSafeInsetsToWeb()
+                              cleanupOldCameraCache()
                           }
                       }
 
@@ -588,52 +681,95 @@ jobs:
                       insets
                   }
 
-                  onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+                  predictiveBackCallback = object : OnBackPressedCallback(false) {
+                      override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                          val edge = backEvent.swipeEdge
+                          webView.evaluateJavascript("window.__macBackStart && window.__macBackStart($edge)", null)
+                      }
+
+                      override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                          val p = String.format(java.util.Locale.US, "%.4f", backEvent.progress.coerceIn(0f, 1f))
+                          val edge = backEvent.swipeEdge
+                          webView.evaluateJavascript("window.__macBackProgress && window.__macBackProgress($p, $edge)", null)
+                      }
+
+                      override fun handleOnBackCancelled() {
+                          webView.evaluateJavascript("window.__macBackCancel && window.__macBackCancel()", null)
+                      }
+
                       override fun handleOnBackPressed() {
                           webView.evaluateJavascript(
-                              "(function(){return window.__macHandleBack ? window.__macHandleBack() : false;})()"
+                              "(function(){return window.__macBackCommit ? window.__macBackCommit() : (window.__macHandleBack ? window.__macHandleBack() : false);})()"
                           ) { res ->
                               if (res != "true") {
                                   isEnabled = false
                                   onBackPressedDispatcher.onBackPressed()
-                                  isEnabled = true
                               }
                           }
                       }
-                  })
+                  }
+                  onBackPressedDispatcher.addCallback(this, predictiveBackCallback)
 
                   applySystemBarAppearance(sysDark)
                   applyRefreshRate(preferredRefreshRateHz)
                   webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
               }
 
+              private fun sanitizeRefreshRate(hz: Int): Int =
+                  if (hz == 0 || hz == 60 || hz == 90 || hz == 120) hz else 0
+
               override fun onResume() {
                   super.onResume()
+                  webView.onResume()
                   applyRefreshRate(preferredRefreshRateHz)
+              }
+
+              override fun onPause() {
+                  webView.onPause()
+                  super.onPause()
+              }
+
+              override fun onDestroy() {
+                  filePathCallback?.onReceiveValue(null)
+                  filePathCallback = null
+                  if (::webView.isInitialized) {
+                      (webView.parent as? ViewGroup)?.removeView(webView)
+                      webView.removeJavascriptInterface("MacNative")
+                      webView.destroy()
+                  }
+                  super.onDestroy()
               }
 
               override fun onWindowFocusChanged(hasFocus: Boolean) {
                   super.onWindowFocusChanged(hasFocus)
-                  if (hasFocus) {
-                      applyRefreshRate(preferredRefreshRateHz)
-                  }
+                  if (hasFocus) applyRefreshRate(preferredRefreshRateHz)
+              }
+
+              private fun cleanupOldCameraCache() {
+                  try {
+                      val cutoff = System.currentTimeMillis() - 6L * 60L * 60L * 1000L
+                      cacheDir.listFiles { f -> f.name.startsWith("mac_meal_") && f.name.endsWith(".jpg") }
+                          ?.forEach { if (it.lastModified() < cutoff) it.delete() }
+                  } catch (_: Exception) {}
               }
 
               private fun applyRefreshRate(targetHz: Int) {
-                  val clampedHz = when (targetHz) {
-                      0, 60, 90, 120 -> targetHz
-                      else -> 0
-                  }
+                  val clampedHz = sanitizeRefreshRate(targetHz)
                   preferredRefreshRateHz = clampedHz
                   try {
                       val lp = window.attributes
-                      if (clampedHz == 0) {
-                          // Auto: clear explicit display mode & rate override so window follows system/LTPO refresh rate
+                      val inPowerSave = powerManager?.isPowerSaveMode == true
+
+                      // Auto (0): target smooth 90 Hz instead of Android's 60 Hz WebView fallback,
+                      // while automatically yielding to system 60 Hz if Battery Saver is active.
+                      if (clampedHz == 0 && inPowerSave) {
                           lp.preferredDisplayModeId = 0
                           lp.preferredRefreshRate = 0f
                           window.attributes = lp
                           return
                       }
+
+                      val effectiveHz = if (clampedHz == 0) 90 else clampedHz
                       val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                           display
                       } else {
@@ -648,7 +784,7 @@ jobs:
                           }.ifEmpty { activeDisplay.supportedModes.toList() }
 
                           if (sameResModes.isNotEmpty()) {
-                              val targetFloat = clampedHz.toFloat()
+                              val targetFloat = effectiveHz.toFloat()
                               val exactMatch = sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - targetFloat) }
                               val bestMode = if (exactMatch != null && kotlin.math.abs(exactMatch.refreshRate - targetFloat) <= 5f) {
                                   exactMatch
@@ -665,10 +801,10 @@ jobs:
                                   lp.preferredRefreshRate = targetFloat
                               }
                           } else {
-                              lp.preferredRefreshRate = clampedHz.toFloat()
+                              lp.preferredRefreshRate = effectiveHz.toFloat()
                           }
                       } else {
-                          lp.preferredRefreshRate = clampedHz.toFloat()
+                          lp.preferredRefreshRate = effectiveHz.toFloat()
                       }
                       window.attributes = lp
                   } catch (_: Exception) {}
@@ -751,16 +887,28 @@ jobs:
 
               inner class MacNativeBridge {
                   @JavascriptInterface
+                  fun getTopInsetDp(): Float = lastTopDp
+
+                  @JavascriptInterface
+                  fun getBottomInsetDp(): Float = lastBottomDp
+
+                  @JavascriptInterface
+                  fun setCanGoBack(canGoBack: Boolean) {
+                      runOnUiThread {
+                          if (::predictiveBackCallback.isInitialized) {
+                              predictiveBackCallback.isEnabled = canGoBack
+                          }
+                      }
+                  }
+
+                  @JavascriptInterface
                   fun setSystemBars(isDark: Boolean) {
                       runOnUiThread { applySystemBarAppearance(isDark) }
                   }
 
                   @JavascriptInterface
                   fun setRefreshRate(hz: Int) {
-                      val cleanHz = when (hz) {
-                          0, 60, 90, 120 -> hz
-                          else -> 0
-                      }
+                      val cleanHz = sanitizeRefreshRate(hz)
                       getSharedPreferences("mac_prefs", Context.MODE_PRIVATE)
                           .edit()
                           .putInt("refresh_rate_hz", cleanHz)
@@ -772,15 +920,16 @@ jobs:
                   fun haptic(ms: Int) {
                       runOnUiThread {
                           try {
-                              val dur = ms.coerceIn(4, 30).toLong()
-                              val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                  (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-                              } else {
-                                  @Suppress("DEPRECATION")
-                                  getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                              }
-                              if (vibrator.hasVibrator()) {
-                                  vibrator.vibrate(VibrationEffect.createOneShot(dur, VibrationEffect.DEFAULT_AMPLITUDE))
+                              val vib = vibrator
+                              if (vib != null && vib.hasVibrator()) {
+                                  val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ms <= 10) {
+                                      VibrationEffect.createPredefined(
+                                          if (ms <= 6) VibrationEffect.EFFECT_TICK else VibrationEffect.EFFECT_CLICK
+                                      )
+                                  } else {
+                                      VibrationEffect.createOneShot(ms.coerceIn(4, 30).toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
+                                  }
+                                  vib.vibrate(effect)
                                   return@runOnUiThread
                               }
                           } catch (_: Exception) {}
