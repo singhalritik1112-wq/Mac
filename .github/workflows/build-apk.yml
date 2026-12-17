@@ -33,6 +33,8 @@ jobs:
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android/app/src/main/res/values
           mkdir -p android/app/src/main/res/values-night
+          mkdir -p android/app/src/main/res/values-v31
+          mkdir -p android/app/src/main/res/values-night-v31
           mkdir -p android/app/src/main/res/xml
 
           # 1. Copy pre-patched index.html into Android assets
@@ -300,6 +302,56 @@ jobs:
           </resources>
           EOF
 
+          cat <<'EOF' > android/app/src/main/res/drawable/empty_splash_icon.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="@android:color/transparent" />
+              <size android:width="1dp" android:height="1dp" />
+          </shape>
+          EOF
+
+          cat <<'EOF' > android/app/src/main/res/values-v31/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.Mac" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="android:windowBackground">#ECECEF</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>
+                  <item name="android:windowLightStatusBar">true</item>
+                  <item name="android:windowLightNavigationBar">true</item>
+                  <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+                  <item name="android:enforceStatusBarContrast">false</item>
+                  <item name="android:enforceNavigationBarContrast">false</item>
+                  <item name="android:windowSplashScreenBackground">#ECECEF</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/empty_splash_icon</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+                  <item name="android:windowSplashScreenBrandingImage">@drawable/empty_splash_icon</item>
+                  <item name="android:windowSplashScreenAnimationDuration">0</item>
+              </style>
+          </resources>
+          EOF
+
+          cat <<'EOF' > android/app/src/main/res/values-night-v31/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.Mac" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:windowLightNavigationBar">false</item>
+                  <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+                  <item name="android:enforceStatusBarContrast">false</item>
+                  <item name="android:enforceNavigationBarContrast">false</item>
+                  <item name="android:windowSplashScreenBackground">#000000</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/empty_splash_icon</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+                  <item name="android:windowSplashScreenBrandingImage">@drawable/empty_splash_icon</item>
+                  <item name="android:windowSplashScreenAnimationDuration">0</item>
+              </style>
+          </resources>
+          EOF
+
           cat <<'EOF' > android/app/src/main/java/com/mac/nutritionstudio/MainActivity.kt
           package com.mac.nutritionstudio
 
@@ -351,6 +403,7 @@ jobs:
               private var lastTopDp: Float = 0f
               private var lastBottomDp: Float = 0f
               private var pageLoaded: Boolean = false
+              private var preferredRefreshRateHz: Int = 0
 
               private var filePathCallback: ValueCallback<Array<Uri>>? = null
               private var pendingCapturePhotoUri: Uri? = null
@@ -412,6 +465,18 @@ jobs:
                       navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
                   )
                   super.onCreate(savedInstanceState)
+
+                  // Dismiss Android 12+ system splash immediately with zero icon / exit delay
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      splashScreen.setOnExitAnimationListener { splashScreenView ->
+                          splashScreenView.remove()
+                      }
+                  }
+
+                  val prefs = getSharedPreferences("mac_prefs", Context.MODE_PRIVATE)
+                  preferredRefreshRateHz = prefs.getInt("refresh_rate_hz", 0).let {
+                      if (it == 0 || it == 60 || it == 90 || it == 120) it else 0
+                  }
 
                   WindowCompat.setDecorFitsSystemWindows(window, false)
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -538,7 +603,75 @@ jobs:
                   })
 
                   applySystemBarAppearance(sysDark)
+                  applyRefreshRate(preferredRefreshRateHz)
                   webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  applyRefreshRate(preferredRefreshRateHz)
+              }
+
+              override fun onWindowFocusChanged(hasFocus: Boolean) {
+                  super.onWindowFocusChanged(hasFocus)
+                  if (hasFocus) {
+                      applyRefreshRate(preferredRefreshRateHz)
+                  }
+              }
+
+              private fun applyRefreshRate(targetHz: Int) {
+                  val clampedHz = when (targetHz) {
+                      0, 60, 90, 120 -> targetHz
+                      else -> 0
+                  }
+                  preferredRefreshRateHz = clampedHz
+                  try {
+                      val lp = window.attributes
+                      if (clampedHz == 0) {
+                          // Auto: clear explicit display mode & rate override so window follows system/LTPO refresh rate
+                          lp.preferredDisplayModeId = 0
+                          lp.preferredRefreshRate = 0f
+                          window.attributes = lp
+                          return
+                      }
+                      val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                          display
+                      } else {
+                          @Suppress("DEPRECATION")
+                          windowManager.defaultDisplay
+                      }
+                      if (activeDisplay != null) {
+                          val currentMode = activeDisplay.mode
+                          val sameResModes = activeDisplay.supportedModes.filter {
+                              it.physicalWidth == currentMode.physicalWidth &&
+                                  it.physicalHeight == currentMode.physicalHeight
+                          }.ifEmpty { activeDisplay.supportedModes.toList() }
+
+                          if (sameResModes.isNotEmpty()) {
+                              val targetFloat = clampedHz.toFloat()
+                              val exactMatch = sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - targetFloat) }
+                              val bestMode = if (exactMatch != null && kotlin.math.abs(exactMatch.refreshRate - targetFloat) <= 5f) {
+                                  exactMatch
+                              } else {
+                                  // If exact 90Hz hardware mode isn't exposed, avoid falling down to 60Hz by choosing the lowest mode >= target
+                                  sameResModes.filter { it.refreshRate >= targetFloat - 1f }
+                                      .minByOrNull { it.refreshRate }
+                                      ?: exactMatch
+                              }
+                              if (bestMode != null) {
+                                  lp.preferredDisplayModeId = bestMode.modeId
+                                  lp.preferredRefreshRate = bestMode.refreshRate
+                              } else {
+                                  lp.preferredRefreshRate = targetFloat
+                              }
+                          } else {
+                              lp.preferredRefreshRate = clampedHz.toFloat()
+                          }
+                      } else {
+                          lp.preferredRefreshRate = clampedHz.toFloat()
+                      }
+                      window.attributes = lp
+                  } catch (_: Exception) {}
               }
 
               private fun pushSafeInsetsToWeb() {
@@ -620,6 +753,19 @@ jobs:
                   @JavascriptInterface
                   fun setSystemBars(isDark: Boolean) {
                       runOnUiThread { applySystemBarAppearance(isDark) }
+                  }
+
+                  @JavascriptInterface
+                  fun setRefreshRate(hz: Int) {
+                      val cleanHz = when (hz) {
+                          0, 60, 90, 120 -> hz
+                          else -> 0
+                      }
+                      getSharedPreferences("mac_prefs", Context.MODE_PRIVATE)
+                          .edit()
+                          .putInt("refresh_rate_hz", cleanHz)
+                          .apply()
+                      runOnUiThread { applyRefreshRate(cleanHz) }
                   }
 
                   @JavascriptInterface
