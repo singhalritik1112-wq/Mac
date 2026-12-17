@@ -762,6 +762,7 @@
     }
 
     .card-hide-minus {
+      position: relative;
       display: block;
       width: 11px;
       height: 2.2px;
@@ -769,14 +770,35 @@
       background-color: currentColor;
     }
 
+    .card-hide-minus::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 2.2px;
+      height: 11px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      opacity: 0;
+      transform: translate(-50%, -50%) scaleY(0);
+      transition: transform 0.2s cubic-bezier(0.32, 1.18, 0.52, 1), opacity 0.16s ease;
+    }
+
+    .hidden-cards-stack > .today-card-item > .card-hide-btn .card-hide-minus::after {
+      opacity: 1;
+      transform: translate(-50%, -50%) scaleY(1);
+    }
+
     #home-cards-stack.is-card-editing > .today-card-item:not(.hidden) > .card-hide-btn,
-    #today-cards-stack.is-card-editing > .today-card-item:not(.hidden) > .card-hide-btn {
+    #today-cards-stack.is-card-editing > .today-card-item:not(.hidden) > .card-hide-btn,
+    .hidden-cards-stack.is-card-editing > .today-card-item:not(.hidden) > .card-hide-btn {
       opacity: 1;
       transform: scale(1);
     }
 
     #home-cards-stack.is-card-editing > .today-card-item:not(.is-card-dragging):not(.hidden) > .card-hide-btn,
-    #today-cards-stack.is-card-editing > .today-card-item:not(.is-card-dragging):not(.hidden) > .card-hide-btn {
+    #today-cards-stack.is-card-editing > .today-card-item:not(.is-card-dragging):not(.hidden) > .card-hide-btn,
+    .hidden-cards-stack.is-card-editing > .today-card-item:not(.is-card-dragging):not(.hidden) > .card-hide-btn {
       pointer-events: auto;
     }
 
@@ -838,13 +860,13 @@
       opacity: 0.92;
     }
 
-    /* Cards in Hidden Section stay 100% live & interactive, rendered translucent */
-    .hidden-cards-stack > .today-card-item {
+    /* Cards in Hidden Section stay 100% live & interactive, rendered translucent while Plus badge stays crisp */
+    .hidden-cards-stack > .today-card-item > :not(.card-hide-btn) {
       opacity: 0.46;
       transition: opacity 0.24s ease;
     }
 
-    .hidden-cards-stack > .today-card-item.is-card-dragging {
+    .hidden-cards-stack > .today-card-item.is-card-dragging > :not(.card-hide-btn) {
       opacity: 0.72;
     }
 
@@ -7155,11 +7177,27 @@
       function syncHiddenZoneVisibility(tabName) {
         const cfg = getTabCardConfig(tabName);
         if (!cfg.hiddenZone || !cfg.hiddenStack) return;
-        const hiddenCount = cfg.hiddenStack.querySelectorAll(':scope > .today-card-item').length;
+        const hiddenCards = cfg.hiddenStack.querySelectorAll(':scope > .today-card-item');
+        const hiddenCount = hiddenCards.length;
         const editingThisTab = isCardEditMode && activeEditTab === tabName;
         cfg.hiddenZone.classList.toggle('hidden', !editingThisTab);
         if (cfg.hiddenEmpty) {
           cfg.hiddenEmpty.classList.toggle('hidden', hiddenCount > 0);
+        }
+        if (cfg.activeStack) {
+          const activeCards = cfg.activeStack.querySelectorAll(':scope > .today-card-item');
+          for (let i = 0; i < activeCards.length; i++) {
+            const id = activeCards[i].dataset.cardId;
+            const meta = CARD_META[id];
+            const btn = activeCards[i].querySelector(':scope > .card-hide-btn');
+            if (btn) btn.setAttribute('aria-label', `Hide ${(meta && meta.label) || 'card'}`);
+          }
+        }
+        for (let i = 0; i < hiddenCards.length; i++) {
+          const id = hiddenCards[i].dataset.cardId;
+          const meta = CARD_META[id];
+          const btn = hiddenCards[i].querySelector(':scope > .card-hide-btn');
+          if (btn) btn.setAttribute('aria-label', `Restore ${(meta && meta.label) || 'card'}`);
         }
       }
 
@@ -7819,15 +7857,21 @@
           );
         }
 
-        // Tap top-right iOS minus badge in Edit Mode to transfer card directly to Hidden section
+        // Tap top-right iOS minus/plus badge in Edit Mode to hide active card or restore hidden card instantly
         panel.addEventListener('click', (e) => {
           const hideBtn = e.target.closest('.card-hide-btn');
           if (!hideBtn || !isCardEditMode || isCardDragging) return;
           const cardEl = hideBtn.closest('.today-card-item');
-          if (!cardEl || cardEl.parentElement !== activeStack) return;
-          e.preventDefault();
-          e.stopPropagation();
-          hideCardToZone(cardEl, tabName);
+          if (!cardEl) return;
+          if (cardEl.parentElement === activeStack) {
+            e.preventDefault();
+            e.stopPropagation();
+            hideCardToZone(cardEl, tabName);
+          } else if (cardEl.parentElement === hiddenStack) {
+            e.preventDefault();
+            e.stopPropagation();
+            restoreCard(cardEl.dataset.cardId);
+          }
         });
 
         // Prevent unwanted long-press context menu while holding/dragging a card
@@ -8099,17 +8143,17 @@
           });
         };
 
-        // 1. Detached Plus / Tick Action Droplet Button (Enhanced ColorOS 17 Liquid Droplet Stretch in All Axes)
+        // 1. Detached Plus / Tick Action Droplet Button (Tuned ColorOS 17 Liquid Droplet Stretch in All Axes)
         if (DOM.btnAddProfile) {
           attachElastic(DOM.btnAddProfile, {
-            maxPx: 22,
-            maxTy: 12,
-            coeff: 0.38,
-            coeffY: 0.25,
-            stretchCoeff: 0.0108,
-            stretchY: 0.0058,
+            maxPx: 18,
+            maxTy: 10,
+            coeff: 0.33,
+            coeffY: 0.22,
+            stretchCoeff: 0.0086,
+            stretchY: 0.0046,
             capturePointer: true,
-            cancelClickDist: 24,
+            cancelClickDist: 22,
           });
         }
 
@@ -16716,10 +16760,14 @@
               DOM.mealChatPage.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.28s ease';
               DOM.mealChatPage.style.transform = `translate3d(0, ${mealChatCurrentY}px, 0)`;
               setTimeout(() => {
-                if (DOM.mealChatPage && !activePredBack) DOM.mealChatPage.style.transition = '';
+                if (DOM.mealChatPage && !activePredBack) {
+                  DOM.mealChatPage.style.transition = '';
+                  DOM.mealChatPage.style.transformOrigin = '';
+                }
               }, 340);
             } else {
               DOM.mealChatPage.style.transition = '';
+              DOM.mealChatPage.style.transformOrigin = '';
             }
           }
           clearEl(DOM.mealChatBackdrop);
@@ -16820,18 +16868,17 @@
         if (!activePredBack) return;
         const p = Math.max(0, Math.min(1, Number(rawP) || 0));
         activePredBack.progress = p;
-        const dir = (Number(edge) === 1 || activePredBack.edge === 1) ? -1 : 1;
         const eased = 1 - Math.pow(1 - p, 1.55);
-        const { layer, w, pageStride } = activePredBack;
+        const { layer, pageStride } = activePredBack;
 
         if (layer === 'meal-chat') {
           if (DOM.mealChatPage) {
-            const tx = dir * eased * Math.min(w * 0.44, 172);
-            const ty = mealChatCurrentY + eased * 24;
-            const sc = 1 - eased * 0.068;
-            const rad = 28 + eased * 12;
+            const ty = mealChatCurrentY + eased * 88;
+            const sc = 1 - eased * 0.065;
+            const rad = 28 + eased * 8;
+            DOM.mealChatPage.style.transformOrigin = 'center bottom';
             DOM.mealChatPage.style.borderRadius = `${rad.toFixed(1)}px`;
-            DOM.mealChatPage.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+            DOM.mealChatPage.style.transform = `translate3d(0px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
           }
           if (DOM.mealChatBackdrop) {
             DOM.mealChatBackdrop.style.opacity = String(Math.max(0.08, 1 - eased * 0.72).toFixed(3));
@@ -16846,19 +16893,18 @@
             layer === 'add-sheet' ? DOM.addSheetBackdrop :
             layer === 'reset-sheet' ? DOM.resetSheetBackdrop : DOM.deleteSheetBackdrop;
           if (sheetEl) {
-            const tx = dir * eased * 28;
             const ty = eased * 78;
-            const sc = 1 - eased * 0.095;
-            sheetEl.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+            const sc = 1 - eased * 0.075;
+            sheetEl.style.transform = `translate3d(-50%, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
           }
           if (backEl) {
             backEl.style.opacity = String(Math.max(0.06, 1 - eased * 0.78).toFixed(3));
           }
         } else if (layer === 'popover') {
           if (DOM.popover) {
-            const tx = dir * eased * 24;
-            const sc = 1 - eased * 0.13;
-            DOM.popover.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), ${(-eased * 8).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+            const ty = eased * 18;
+            const sc = 1 - eased * 0.095;
+            DOM.popover.style.transform = `translate3d(-50%, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
           }
           if (DOM.popoverBackdrop) {
             DOM.popoverBackdrop.style.opacity = String(Math.max(0.05, 1 - eased * 0.78).toFixed(3));
