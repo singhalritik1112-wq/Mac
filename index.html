@@ -2357,6 +2357,10 @@
       min-width: 0;
     }
 
+    #intake-card-wrap.intake-live-scrub .intake-progress-fill {
+      transition: none !important;
+    }
+
     .intake-tile {
       background-color: var(--seg-track);
       box-shadow: var(--seg-track-shadow);
@@ -3088,6 +3092,36 @@
 
     html.ui-high-contrast .tabbar-lens {
       border: 1px solid var(--hc-border);
+    }
+
+    /* Native Android 120fps GPU Compositor Tuning (Crisp Frosted Glass at 4x-6x Lower Blur Readback Cost) */
+    html.mac-native {
+      --card-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.06),
+        0 10px 22px -6px rgba(0, 0, 0, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    }
+
+    html.mac-native.dark {
+      --card-shadow:
+        0 10px 24px -6px rgba(0, 0, 0, 0.88),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    html.mac-native .ios-tabbar,
+    html.mac-native .ios-glass-fab,
+    html.mac-native .ios-glass-pill,
+    html.mac-native .card-hide-btn,
+    html.mac-native .ios-glass-toast {
+      backdrop-filter: blur(10px) saturate(140%);
+      -webkit-backdrop-filter: blur(10px) saturate(140%);
+    }
+
+    html.mac-native .ios-glass-popover,
+    html.mac-native .ios-delete-sheet,
+    html.mac-native .ios-add-sheet {
+      backdrop-filter: blur(12px) saturate(145%);
+      -webkit-backdrop-filter: blur(12px) saturate(145%);
     }
 
     /* Native Android Edge-to-Edge Safe-Area Overrides (Floating Bar, FAB, Toast & Full-Bleed Frame) */
@@ -6950,12 +6984,118 @@
         };
 
         const shouldIgnoreTarget = isGestureIgnoredTarget;
+        let edgeTouchBound = false;
+
+        const onEdgeTouchMove = (e) => {
+          if (isCardDragging) {
+            touchActive = false;
+            isOverscrolling = false;
+            detachEdgeTouchMove();
+            return;
+          }
+          if (!touchActive || e.touches.length !== 1) return;
+
+          const curX = e.touches[0].clientX;
+          const curY = e.touches[0].clientY;
+          const dy = curY - lastTouchY;
+          const totalDx = curX - touchStartX;
+          const totalDy = curY - touchStartY;
+          const now = performance.now();
+          const dt = Math.max(0.008, (now - lastTouchTime) / 1000);
+
+          lastTouchY = curY;
+          lastTouchTime = now;
+
+          const curScroll = scroller.scrollTop;
+          const atTop = curScroll <= 0.5;
+          const atBottom = curScroll >= cachedMaxScroll - 0.5;
+
+          if (!isOverscrolling) {
+            if (Math.abs(totalDx) > Math.abs(totalDy) && Math.abs(totalDx) > 8) {
+              touchActive = false;
+              detachEdgeTouchMove();
+              return;
+            }
+            if ((atTop && dy > 0) || (atBottom && dy < 0)) {
+              isOverscrolling = true;
+              rawPull = dy;
+            } else if (Math.abs(totalDy) > 6) {
+              // User scrolled inward into the page: release touchmove immediately for 120fps compositor scroll
+              touchActive = false;
+              detachEdgeTouchMove();
+              return;
+            } else {
+              return;
+            }
+          } else {
+            const prevSign = Math.sign(rawPull);
+            rawPull += dy;
+            if (prevSign !== 0 && Math.sign(rawPull) !== prevSign) {
+              isOverscrolling = false;
+              rawPull = 0;
+              offset = 0;
+              velocity = 0;
+              scheduleStretchPaint();
+              return;
+            }
+          }
+
+          if (isOverscrolling) {
+            if (e.cancelable) e.preventDefault();
+            const nextOffset = rubberBand(rawPull);
+            velocity = Math.max(-720, Math.min(720, (nextOffset - offset) / dt));
+            offset = nextOffset;
+            scheduleStretchPaint();
+
+            if (
+              !isTodayProfileRevealed &&
+              !revealHapticFired &&
+              offset >= PULL_REVEAL_THRESHOLD
+            ) {
+              revealHapticFired = true;
+              haptic(12);
+            } else if (
+              activeTab === 'profile' &&
+              !isAdvSettingsOpen &&
+              !revealHapticFired &&
+              offset <= -BOTTOM_ADV_REVEAL_THRESHOLD
+            ) {
+              revealHapticFired = true;
+              haptic(12);
+            } else if (!deepPullHapticFired && Math.abs(offset) > 46) {
+              deepPullHapticFired = true;
+              haptic(6);
+            }
+          }
+        };
+
+        const attachEdgeTouchMove = () => {
+          if (edgeTouchBound) return;
+          edgeTouchBound = true;
+          scroller.addEventListener('touchmove', onEdgeTouchMove, { passive: false });
+        };
+
+        const detachEdgeTouchMove = () => {
+          if (!edgeTouchBound) return;
+          edgeTouchBound = false;
+          scroller.removeEventListener('touchmove', onEdgeTouchMove);
+        };
 
         scroller.addEventListener(
           'touchstart',
           (e) => {
             if ((state.ui && !state.ui.overscrollPhysics) || isCardDragging || isMealChatOpen || e.touches.length !== 1 || shouldIgnoreTarget(e.target)) {
               touchActive = false;
+              detachEdgeTouchMove();
+              return;
+            }
+            const curScroll = scroller.scrollTop;
+            cachedMaxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+            const nearEdge = curScroll <= 1.5 || curScroll >= cachedMaxScroll - 1.5 || Math.abs(offset) > 0.5;
+            if (!nearEdge) {
+              // Mid-page touch: ZERO non-passive listeners -> 100% GPU compositor 120fps scrolling!
+              touchActive = false;
+              detachEdgeTouchMove();
               return;
             }
             stopSpring();
@@ -6967,95 +7107,17 @@
             touchStartY = e.touches[0].clientY;
             lastTouchY = touchStartY;
             lastTouchTime = performance.now();
-            cachedMaxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
             deepPullHapticFired = false;
             revealHapticFired = false;
             isLatchSettling = false;
             velocity = 0;
+            attachEdgeTouchMove();
           },
           { passive: true }
         );
 
-        scroller.addEventListener(
-          'touchmove',
-          (e) => {
-            if (isCardDragging) {
-              touchActive = false;
-              isOverscrolling = false;
-              return;
-            }
-            if (!touchActive || e.touches.length !== 1) return;
-
-            const curX = e.touches[0].clientX;
-            const curY = e.touches[0].clientY;
-            const dy = curY - lastTouchY;
-            const totalDx = curX - touchStartX;
-            const totalDy = curY - touchStartY;
-            const now = performance.now();
-            const dt = Math.max(0.008, (now - lastTouchTime) / 1000);
-
-            lastTouchY = curY;
-            lastTouchTime = now;
-
-            const atTop = scroller.scrollTop <= 0.5;
-            const atBottom = scroller.scrollTop >= cachedMaxScroll - 0.5;
-
-            if (!isOverscrolling) {
-              if (Math.abs(totalDx) > Math.abs(totalDy) && Math.abs(totalDx) > 8) {
-                touchActive = false;
-                return;
-              }
-              if ((atTop && dy > 0) || (atBottom && dy < 0)) {
-                isOverscrolling = true;
-                rawPull = dy;
-              } else {
-                return;
-              }
-            } else {
-              const prevSign = Math.sign(rawPull);
-              rawPull += dy;
-              if (prevSign !== 0 && Math.sign(rawPull) !== prevSign) {
-                isOverscrolling = false;
-                rawPull = 0;
-                offset = 0;
-                velocity = 0;
-                scheduleStretchPaint();
-                return;
-              }
-            }
-
-            if (isOverscrolling) {
-              if (e.cancelable) e.preventDefault();
-              const nextOffset = rubberBand(rawPull);
-              velocity = Math.max(-720, Math.min(720, (nextOffset - offset) / dt));
-              offset = nextOffset;
-              scheduleStretchPaint();
-
-              if (
-                !isTodayProfileRevealed &&
-                !revealHapticFired &&
-                offset >= PULL_REVEAL_THRESHOLD
-              ) {
-                revealHapticFired = true;
-                haptic(12);
-              } else if (
-                activeTab === 'profile' &&
-                !isAdvSettingsOpen &&
-                !revealHapticFired &&
-                offset <= -BOTTOM_ADV_REVEAL_THRESHOLD
-              ) {
-                revealHapticFired = true;
-                haptic(12);
-              } else if (!deepPullHapticFired && Math.abs(offset) > 46) {
-                deepPullHapticFired = true;
-                haptic(6);
-              }
-            }
-          },
-          { passive: false }
-        );
-
         const endTouchOverscroll = () => {
+          detachEdgeTouchMove();
           if (!touchActive) return;
           touchActive = false;
           if (isOverscrolling || Math.abs(offset) > 0.2) {
@@ -7513,7 +7575,19 @@
         renderHiddenCardsUI();
       }
 
+      const onCardDragTouchGuard = (e) => {
+        if (isCardDragging && e.cancelable) e.preventDefault();
+      };
       let cardDragTouchGuardBound = false;
+      function setCardDragTouchGuard(active) {
+        if (active && !cardDragTouchGuardBound) {
+          cardDragTouchGuardBound = true;
+          window.addEventListener('touchmove', onCardDragTouchGuard, { passive: false });
+        } else if (!active && cardDragTouchGuardBound) {
+          cardDragTouchGuardBound = false;
+          window.removeEventListener('touchmove', onCardDragTouchGuard);
+        }
+      }
 
       function bindCardStackReordering(tabName) {
         const cfg = getTabCardConfig(tabName);
@@ -7754,6 +7828,7 @@
           draggedCard.style.transform = 'translate3d(0, 0, 0)';
 
           isCardDragging = true;
+          setCardDragTouchGuard(true);
           orderChanged = false;
           dragStartClientY = lastClientY;
           dragStartScrollTop = scroller.scrollTop;
@@ -7799,6 +7874,7 @@
           const cardLabel = (CARD_META[settlingCard.dataset.cardId] && CARD_META[settlingCard.dataset.cardId].label) || 'Card';
 
           isCardDragging = false;
+          setCardDragTouchGuard(false);
           lastCardDragEndTime = performance.now();
           pointerId = null;
           candidateCard = null;
@@ -7845,17 +7921,7 @@
           }, 300);
         };
 
-        // Single shared non-passive touchmove guard while any card is actively lifted
-        if (!cardDragTouchGuardBound) {
-          cardDragTouchGuardBound = true;
-          window.addEventListener(
-            'touchmove',
-            (e) => {
-              if (isCardDragging && e.cancelable) e.preventDefault();
-            },
-            { passive: false }
-          );
-        }
+        // Dynamic touchmove guard is attached exclusively while a card is actively lifted
 
         // Tap top-right iOS minus/plus badge in Edit Mode to hide active card or restore hidden card instantly
         panel.addEventListener('click', (e) => {
@@ -8595,10 +8661,16 @@
         if (current.goal.mode === 'maintain') {
           if (DOM.inputOffset && !isOffsetFocused) {
             if (DOM.inputOffset.value !== '0') DOM.inputOffset.value = '0';
-            DOM.inputOffset.style.width = '1.6ch';
+            if (DOM.inputOffset._lastW !== '1.6ch') {
+              DOM.inputOffset._lastW = '1.6ch';
+              DOM.inputOffset.style.width = '1.6ch';
+            }
           }
           setText(DOM.valOffsetUnit, isOffsetFocused ? 'kcal' : 'kcal (Maintain)');
-          if (DOM.valOffsetDisplay) DOM.valOffsetDisplay.style.color = 'var(--energy)';
+          if (DOM.valOffsetDisplay && DOM.valOffsetDisplay._lastColor !== 'var(--energy)') {
+            DOM.valOffsetDisplay._lastColor = 'var(--energy)';
+            DOM.valOffsetDisplay.style.color = 'var(--energy)';
+          }
           paintCenteredSliderTrack(DOM.sliderOffset, 'var(--energy)');
         } else {
           const sign = calc.offsetKcal > 0 ? '+' : '';
@@ -8607,10 +8679,17 @@
           const fill = calc.offsetKcal < 0 ? 'var(--danger)' : 'var(--protein)';
           if (DOM.inputOffset && !isOffsetFocused) {
             if (DOM.inputOffset.value !== offsetStr) DOM.inputOffset.value = offsetStr;
-            DOM.inputOffset.style.width = `${Math.max(2.4, offsetStr.length * 0.68 + 0.5).toFixed(2)}em`;
+            const nextW = `${Math.max(2.4, offsetStr.length * 0.68 + 0.5).toFixed(2)}em`;
+            if (DOM.inputOffset._lastW !== nextW) {
+              DOM.inputOffset._lastW = nextW;
+              DOM.inputOffset.style.width = nextW;
+            }
           }
           setText(DOM.valOffsetUnit, 'kcal');
-          if (DOM.valOffsetDisplay) DOM.valOffsetDisplay.style.color = color;
+          if (DOM.valOffsetDisplay && DOM.valOffsetDisplay._lastColor !== color) {
+            DOM.valOffsetDisplay._lastColor = color;
+            DOM.valOffsetDisplay.style.color = color;
+          }
           paintCenteredSliderTrack(DOM.sliderOffset, fill);
         }
 
@@ -8664,7 +8743,11 @@
           const hasSecondDec = hundreths % 10 !== 0;
           const wStr = hasSecondDec ? current.weightKg.toFixed(2) : current.weightKg.toFixed(1);
           if (DOM.inputWeight.value !== wStr) DOM.inputWeight.value = wStr;
-          DOM.inputWeight.style.width = `${(Math.max(4, wStr.length) * 0.62 + 0.8).toFixed(2)}em`;
+          const nextWw = `${(Math.max(4, wStr.length) * 0.62 + 0.8).toFixed(2)}em`;
+          if (DOM.inputWeight._lastW !== nextWw) {
+            DOM.inputWeight._lastW = nextWw;
+            DOM.inputWeight.style.width = nextWw;
+          }
         }
         if (DOM.sliderWeight) {
           const clampedSliderW = Math.max(35, Math.min(160, current.weightKg));
@@ -8704,12 +8787,14 @@
             const unitSuffix = pctInput.nextElementSibling;
             if (unitSuffix) setText(unitSuffix, macroInputMode === 'grams' ? 'g' : '%');
             const displayVal = macroInputMode === 'grams' ? String(gramMap[k]) : String(pct);
-            pctInput.setAttribute(
-              'aria-label',
+            const nextAria =
               macroInputMode === 'grams'
                 ? `${k === 'p' ? 'Protein' : k === 'c' ? 'Carbs' : 'Fat'} grams`
-                : `${k === 'p' ? 'Protein' : k === 'c' ? 'Carbs' : 'Fat'} percentage`
-            );
+                : `${k === 'p' ? 'Protein' : k === 'c' ? 'Carbs' : 'Fat'} percentage`;
+            if (pctInput._lastAria !== nextAria) {
+              pctInput._lastAria = nextAria;
+              pctInput.setAttribute('aria-label', nextAria);
+            }
             if (document.activeElement !== pctInput && pctInput.value !== displayVal) {
               pctInput.value = displayVal;
             }
@@ -9293,17 +9378,22 @@
         }
       }
 
-      // Coalesced Render Scheduler (At Most 1 Render Per Display Frame)
+      // Coalesced Render Scheduler (At Most 1 Render Per Display Frame + Dirty Tab Tracking)
       let renderRaf = null;
       let pendingAnimate = false;
       let pendingFull = false;
+      const tabDirty = { today: true, profile: true };
 
       function renderNow(animateNumbers = false, full = true) {
         if (activeTab === 'profile' || full) {
           renderNutrition(animateNumbers);
+          tabDirty.profile = false;
+          if (!full) tabDirty.today = true;
         }
         if (activeTab === 'today' || full) {
           renderProfileTab(animateNumbers);
+          tabDirty.today = false;
+          if (!full) tabDirty.profile = true;
         }
         if (isPopoverOpen) {
           renderProfilePopoverList();
@@ -9681,6 +9771,9 @@
             }
             isScrubbing = true;
             el.classList.add(activeClass);
+            if (DOM.intakeCardWrap && (activeClass === 'is-metric-scrubbing' || activeClass === 'is-kcal-scrubbing')) {
+              DOM.intakeCardWrap.classList.add('intake-live-scrub');
+            }
             if (document.activeElement === input) input.blur();
             try { el.setPointerCapture(e.pointerId); } catch (_) {}
             haptic(6);
@@ -9706,6 +9799,7 @@
           isScrubbing = false;
           lockedAxis = null;
           el.classList.remove(activeClass);
+          if (DOM.intakeCardWrap) DOM.intakeCardWrap.classList.remove('intake-live-scrub');
           try {
             if (el.hasPointerCapture && el.hasPointerCapture(pid)) el.releasePointerCapture(pid);
           } catch (_) {}
@@ -9767,13 +9861,9 @@
           true
         );
 
-        sheet.addEventListener(
-          'touchmove',
-          (e) => {
-            if (isDragging && e.cancelable) e.preventDefault();
-          },
-          { passive: false }
-        );
+        const onSheetTouchGuard = (e) => {
+          if (isDragging && e.cancelable) e.preventDefault();
+        };
 
         const flushSheetDrag = () => {
           moveRaf = null;
@@ -9802,6 +9892,7 @@
           window.removeEventListener('pointermove', onPointerMove);
           window.removeEventListener('pointerup', finishSheetDrag);
           window.removeEventListener('pointercancel', finishSheetDrag);
+          sheet.removeEventListener('touchmove', onSheetTouchGuard);
         };
 
         const onPointerMove = (e) => {
@@ -9820,6 +9911,7 @@
             }
             if (Math.abs(dy) < 5) return;
             isDragging = true;
+            sheet.addEventListener('touchmove', onSheetTouchGuard, { passive: false });
             if (document.activeElement && sheet.contains(document.activeElement)) {
               document.activeElement.blur();
             }
@@ -10105,9 +10197,9 @@
 
         activeTab = tabName;
 
-        // Pre-render incoming tab so it has fresh data before sliding into view
-        if (tabName === 'profile') renderNutrition(false);
-        else renderProfileTab();
+        // Pre-render incoming tab only if dirty before sliding into view
+        if (tabName === 'profile' && tabDirty.profile) { renderNutrition(false); tabDirty.profile = false; }
+        else if (tabName === 'today' && tabDirty.today) { renderProfileTab(); tabDirty.today = false; }
 
         if (DOM.tabbarLens && DOM.tabbarLens.dataset.scrubbing !== 'true') {
           DOM.tabbarLens.style.transition = '';
@@ -10420,11 +10512,13 @@
           }
         });
 
-        // rAF-Throttled Auto-Collapse Floating Tab Bar on Scroll
+        // rAF-Throttled Auto-Collapse Floating Tab Bar on Scroll (Zero Per-Frame Layout Reads)
         if (DOM.scroller && DOM.floatingNav) {
           let lastScrollTop = 0;
           let scrollRaf = null;
           let navCollapsed = false;
+          let cachedMaxScroll = 0;
+          let maxScrollStamp = 0;
 
           DOM.scroller.addEventListener(
             'scroll',
@@ -10441,12 +10535,17 @@
                   DOM.scroller.scrollTop = adjusted;
                   currentScroll = adjusted;
                   lastScrollTop = adjusted;
+                  maxScrollStamp = 0;
                 }
-                const maxScroll = DOM.scroller.scrollHeight - DOM.scroller.clientHeight;
+                const now = performance.now();
+                if (now - maxScrollStamp > 350) {
+                  cachedMaxScroll = Math.max(0, DOM.scroller.scrollHeight - DOM.scroller.clientHeight);
+                  maxScrollStamp = now;
+                }
                 const delta = currentScroll - lastScrollTop;
 
                 let shouldCollapse = navCollapsed;
-                if (currentScroll <= 24 || currentScroll >= maxScroll - 24) {
+                if (currentScroll <= 24 || (cachedMaxScroll > 48 && currentScroll >= cachedMaxScroll - 24)) {
                   shouldCollapse = false;
                 } else if (delta > 8) {
                   shouldCollapse = true;
@@ -16138,19 +16237,15 @@
           let detentFired = false;
           let startedInBody = false;
 
-          // Prevent native browser overscroll/scroll jitter while actively scrubbing
-          sheet.addEventListener(
-            'touchmove',
-            (e) => {
-              if (isDragging && e.cancelable) e.preventDefault();
-            },
-            { passive: false }
-          );
+          const onChatTouchGuard = (e) => {
+            if (isDragging && e.cancelable) e.preventDefault();
+          };
 
           const detachWin = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onEnd);
             window.removeEventListener('pointercancel', onEnd);
+            sheet.removeEventListener('touchmove', onChatTouchGuard);
           };
 
           const flushDrag = () => {
@@ -16210,6 +16305,7 @@
                 return;
               }
               isDragging = true;
+              sheet.addEventListener('touchmove', onChatTouchGuard, { passive: false });
               if (document.activeElement && sheet.contains(document.activeElement)) {
                 document.activeElement.blur();
               }
@@ -16452,6 +16548,7 @@
         scroller.dataset.pageSwipeBound = 'true';
 
         let touchActive = false;
+        let activePointerId = null;
         let isHorizontalSwipe = false;
         let abortedForVertical = false;
         let startX = 0;
@@ -16481,9 +16578,9 @@
           const curScroll = scroller.scrollTop;
           tabScrollTop[activeTab] = curScroll;
 
-          // Ensure incoming tab is rendered & visible at its saved scroll offset
-          if (activeTab === 'today') renderNutrition(false);
-          else renderProfileTab();
+          // Ensure incoming tab is fresh (skip full DOM pass if already up-to-date for instant Frame-0 swipe!)
+          if (activeTab === 'today' && tabDirty.profile) { renderNutrition(false); tabDirty.profile = false; }
+          else if (activeTab === 'profile' && tabDirty.today) { renderProfileTab(); tabDirty.today = false; }
 
           if (DOM.viewToday) DOM.viewToday.classList.remove('is-parked');
           if (DOM.viewProfile) DOM.viewProfile.classList.remove('is-parked');
@@ -16575,17 +16672,19 @@
         };
 
         scroller.addEventListener(
-          'touchstart',
+          'pointerdown',
           (e) => {
-            if (e.touches.length !== 1 || shouldIgnoreTarget(e.target)) {
+            if (!e.isPrimary || e.pointerType === 'mouse' || shouldIgnoreTarget(e.target)) {
               touchActive = false;
+              activePointerId = null;
               return;
             }
             touchActive = true;
+            activePointerId = e.pointerId;
             isHorizontalSwipe = false;
             abortedForVertical = false;
-            startX = e.touches[0].clientX;
-            startY = e.touches[0].clientY;
+            startX = e.clientX;
+            startY = e.clientY;
             cachedPageStride = Math.max(260, track.clientWidth || 360) + 32;
             lastX = startX;
             lastTime = performance.now();
@@ -16596,17 +16695,18 @@
         );
 
         scroller.addEventListener(
-          'touchmove',
+          'pointermove',
           (e) => {
-            if (!touchActive || abortedForVertical || e.touches.length !== 1) return;
+            if (!touchActive || abortedForVertical || e.pointerId !== activePointerId) return;
             if (isCardDragging) {
               touchActive = false;
+              activePointerId = null;
               isHorizontalSwipe = false;
               return;
             }
 
-            const curX = e.touches[0].clientX;
-            const curY = e.touches[0].clientY;
+            const curX = e.clientX;
+            const curY = e.clientY;
             const dx = curX - startX;
             const dy = curY - startY;
             const now = performance.now();
@@ -16616,18 +16716,19 @@
               if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
                 abortedForVertical = true;
                 touchActive = false;
+                activePointerId = null;
                 return;
               }
               if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) * 1.15) {
                 return;
               }
               isHorizontalSwipe = true;
+              try { scroller.setPointerCapture(e.pointerId); } catch (_) {}
               setFloatingBarCollapsed(false);
               prepareSideBySideDrag();
               haptic(5);
             }
 
-            if (e.cancelable) e.preventDefault();
             velocityX = (curX - lastX) / dt;
             lastX = curX;
             lastTime = now;
@@ -16637,17 +16738,25 @@
               moveRaf = requestAnimationFrame(flushSwipeFrame);
             }
           },
-          { passive: false }
+          { passive: true }
         );
 
-        const finishPageSwipe = () => {
-          if (!touchActive) return;
+        const finishPageSwipe = (e) => {
+          if (!touchActive || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+          const capturedId = activePointerId;
           touchActive = false;
+          activePointerId = null;
 
           if (moveRaf !== null) {
             cancelAnimationFrame(moveRaf);
             moveRaf = null;
           }
+
+          try {
+            if (capturedId !== null && scroller.hasPointerCapture && scroller.hasPointerCapture(capturedId)) {
+              scroller.releasePointerCapture(capturedId);
+            }
+          } catch (_) {}
 
           if (!isHorizontalSwipe) return;
           isHorizontalSwipe = false;
@@ -16670,8 +16779,8 @@
           }
         };
 
-        scroller.addEventListener('touchend', finishPageSwipe, { passive: true });
-        scroller.addEventListener('touchcancel', finishPageSwipe, { passive: true });
+        scroller.addEventListener('pointerup', finishPageSwipe, { passive: true });
+        scroller.addEventListener('pointercancel', finishPageSwipe, { passive: true });
 
         // Desktop / Trackpad Horizontal Two-Finger Scroll to Switch Tab
         scroller.addEventListener(
@@ -16863,10 +16972,13 @@
         }
       };
 
-      window.__macBackProgress = function (rawP, edge) {
-        if (!activePredBack) window.__macBackStart(edge);
+      let predBackRaf = null;
+      let predBackPendingP = 0;
+
+      function flushPredictiveBackFrame() {
+        predBackRaf = null;
         if (!activePredBack) return;
-        const p = Math.max(0, Math.min(1, Number(rawP) || 0));
+        const p = predBackPendingP;
         activePredBack.progress = p;
         const eased = 1 - Math.pow(1 - p, 1.55);
         const { layer, pageStride } = activePredBack;
@@ -16875,9 +16987,7 @@
           if (DOM.mealChatPage) {
             const ty = mealChatCurrentY + eased * 88;
             const sc = 1 - eased * 0.065;
-            const rad = 28 + eased * 8;
             DOM.mealChatPage.style.transformOrigin = 'center bottom';
-            DOM.mealChatPage.style.borderRadius = `${rad.toFixed(1)}px`;
             DOM.mealChatPage.style.transform = `translate3d(0px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
           }
           if (DOM.mealChatBackdrop) {
@@ -16929,9 +17039,19 @@
             badges[i].style.opacity = op.toFixed(3);
           }
         }
+      }
+
+      window.__macBackProgress = function (rawP, edge) {
+        if (!activePredBack) window.__macBackStart(edge);
+        if (!activePredBack) return;
+        predBackPendingP = Math.max(0, Math.min(1, Number(rawP) || 0));
+        if (predBackRaf === null) {
+          predBackRaf = requestAnimationFrame(flushPredictiveBackFrame);
+        }
       };
 
       window.__macBackCancel = function () {
+        if (predBackRaf !== null) { cancelAnimationFrame(predBackRaf); predBackRaf = null; }
         if (!activePredBack) return;
         const { layer } = activePredBack;
         activePredBack = null;
@@ -16940,6 +17060,7 @@
       };
 
       window.__macBackCommit = function () {
+        if (predBackRaf !== null) { cancelAnimationFrame(predBackRaf); predBackRaf = null; }
         const cur = activePredBack;
         activePredBack = null;
         if (cur) {
