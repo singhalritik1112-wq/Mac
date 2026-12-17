@@ -290,51 +290,35 @@
       --bg-canvas: #ECECEF;
       --bg-shell: #ECECEF;
 
-      /* Elevated Card Surface & Multi-Layer Depth */
+      /* Elevated Card Surface & Skia Fast-Path Analytic Depth */
       --card-bg: #FFFFFF;
       --card-surface: none;
       --card-border: rgba(60, 60, 67, 0.09);
-      --card-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.05),
-        0 8px 20px -4px rgba(0, 0, 0, 0.08),
-        0 20px 38px -12px rgba(0, 0, 0, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --card-top-rim: rgba(255, 255, 255, 0.96);
+      --card-shadow: 0 6px 16px rgba(0, 0, 0, 0.075);
 
       /* iOS Hairline Separator */
       --separator: rgba(60, 60, 67, 0.14);
 
-      /* iOS UISegmentedControl & Recessed Well Track & Thumb */
+      /* iOS UISegmentedControl & Recessed Well Track & Thumb (Zero-Blur 1px Bevel Depth) */
       --seg-track: rgba(118, 118, 128, 0.14);
-      --seg-track-shadow:
-        inset 0 1.5px 3px rgba(0, 0, 0, 0.10),
-        inset 0 0.5px 1px rgba(0, 0, 0, 0.06),
-        0 0.5px 0 rgba(255, 255, 255, 0.90);
+      --seg-track-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.08), 0 0.5px 0 rgba(255, 255, 255, 0.88);
       --seg-thumb: #FFFFFF;
-      --seg-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.08);
+      --seg-thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
 
-      /* iOS 26/27 Liquid Glass Floating Tab Bar (Refractive Specular Capsule) */
-      --tabbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(245, 248, 255, 0.72) 100%);
+      /* iOS 26/27 Liquid Glass Floating Tab Bar (Single-Pass GPU Frosted Capsule) */
+      --tabbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 248, 255, 0.78) 100%);
       --tabbar-border: rgba(255, 255, 255, 0.94);
-      --tabbar-shadow:
-        0 10px 30px -6px rgba(0, 0, 0, 0.13),
-        0 2px 8px rgba(0, 0, 0, 0.06),
-        0 0 0 0.5px rgba(130, 148, 178, 0.24),
-        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.98),
-        inset 0 -1.5px 3px rgba(186, 206, 236, 0.34);
-      --tab-active-pill: linear-gradient(180deg, rgba(118, 128, 148, 0.13) 0%, rgba(118, 128, 148, 0.17) 100%);
-      --tab-active-shadow:
-        inset 0 0.5px 1px rgba(255, 255, 255, 0.65),
-        inset 0 -0.5px 1px rgba(0, 0, 0, 0.03);
+      --tabbar-shadow: 0 8px 20px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      --tab-active-pill: rgba(118, 128, 148, 0.15);
+      --tab-active-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.72);
       --tab-active-text: #007AFF;
       --tab-inactive-text: #000000;
 
       /* iOS 27 Liquid Glass Popover & Toast */
-      --glass-popover-bg: rgba(255, 255, 255, 0.88);
-      --glass-popover-border: rgba(255, 255, 255, 0.76);
-      --glass-popover-shadow:
-        0 24px 54px -10px rgba(0, 0, 0, 0.22),
-        0 6px 18px rgba(0, 0, 0, 0.09),
-        inset 0 1px 0 rgba(255, 255, 255, 0.98);
+      --glass-popover-bg: rgba(255, 255, 255, 0.90);
+      --glass-popover-border: rgba(255, 255, 255, 0.82);
+      --glass-popover-shadow: 0 14px 30px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.94);
       --glass-toast-bg: rgba(28, 28, 30, 0.90);
       --glass-toast-text: #FFFFFF;
       --glass-toast-border: rgba(255, 255, 255, 0.16);
@@ -398,54 +382,35 @@
       --bg-canvas: #000000;
       --bg-shell: #000000;
 
-      /* Elevated Dimensional Dark Card & Specular Rim Depth */
-      --card-bg: #18181B;
-      --card-surface: linear-gradient(180deg, #1E1E22 0%, #161619 100%);
+      /* Elevated Dimensional Dark Card & Skia Fast-Path Specular Rim */
+      --card-bg: #1B1B1F;
+      --card-surface: none;
       --card-border: rgba(255, 255, 255, 0.11);
-      --card-shadow:
-        0 16px 36px -6px rgba(0, 0, 0, 0.96),
-        0 4px 14px rgba(0, 0, 0, 0.88),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.75);
+      --card-top-rim: rgba(255, 255, 255, 0.17);
+      --card-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
 
       /* iOS Dark Hairline Separator */
       --separator: rgba(84, 84, 88, 0.45);
 
-      /* iOS Dark UISegmentedControl & Recessed Well */
+      /* iOS Dark UISegmentedControl & Recessed Well (Zero-Blur 1px Bevel Depth) */
       --seg-track: #0C0C0E;
-      --seg-track-shadow:
-        inset 0 2px 4px rgba(0, 0, 0, 0.88),
-        inset 0 0.5px 1.5px rgba(0, 0, 0, 0.92),
-        0 0.5px 0 rgba(255, 255, 255, 0.09);
+      --seg-track-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.85), 0 0.5px 0 rgba(255, 255, 255, 0.09);
       --seg-thumb: #2E2E33;
-      --seg-thumb-shadow:
-        0 4px 12px rgba(0, 0, 0, 0.72),
-        0 1px 2px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      --seg-thumb-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 
-      /* iOS 26/27 Dark Liquid Glass Floating Tab Bar */
-      --tabbar-bg: linear-gradient(180deg, rgba(44, 44, 50, 0.78) 0%, rgba(24, 24, 28, 0.74) 100%);
+      /* iOS 26/27 Dark Liquid Glass Floating Tab Bar (Single-Pass GPU Frosted Capsule) */
+      --tabbar-bg: linear-gradient(180deg, rgba(44, 44, 52, 0.82) 0%, rgba(24, 24, 30, 0.78) 100%);
       --tabbar-border: rgba(255, 255, 255, 0.22);
-      --tabbar-shadow:
-        0 20px 44px -6px rgba(0, 0, 0, 0.92),
-        0 6px 14px rgba(0, 0, 0, 0.76),
-        0 0 0 0.5px rgba(255, 255, 255, 0.08),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
-        inset 0 -1px 2px rgba(0, 0, 0, 0.45);
-      --tab-active-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.12) 100%);
-      --tab-active-shadow:
-        inset 0 0.5px 1px rgba(255, 255, 255, 0.28),
-        0 1px 4px rgba(0, 0, 0, 0.28);
+      --tabbar-shadow: 0 10px 24px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --tab-active-pill: rgba(255, 255, 255, 0.15);
+      --tab-active-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.26);
       --tab-active-text: #0A84FF;
       --tab-inactive-text: #FFFFFF;
 
       /* iOS 27 Dark Liquid Glass Popover & Toast */
-      --glass-popover-bg: rgba(30, 30, 34, 0.90);
+      --glass-popover-bg: rgba(30, 30, 35, 0.91);
       --glass-popover-border: rgba(255, 255, 255, 0.18);
-      --glass-popover-shadow:
-        0 28px 64px -10px rgba(0, 0, 0, 0.95),
-        0 8px 20px rgba(0, 0, 0, 0.78),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --glass-popover-shadow: 0 16px 34px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.18);
       --glass-toast-bg: rgba(44, 44, 48, 0.92);
       --glass-toast-text: #FFFFFF;
       --glass-toast-border: rgba(255, 255, 255, 0.18);
@@ -594,10 +559,11 @@
       background-color: var(--card-bg);
       background-image: var(--card-surface);
       border: 0.5px solid var(--card-border);
+      border-top-color: var(--card-top-rim);
       border-radius: 26px;
       box-shadow: var(--card-shadow);
       contain: layout style;
-      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
     }
 
     /* Tap-and-Hold Reorderable Today Cards (FLIP GPU-Composited) */
@@ -624,10 +590,9 @@
     .today-card-item > .ios-card {
       transition:
         transform 0.22s cubic-bezier(0.28, 1.12, 0.48, 1),
-        box-shadow 0.22s ease,
-        background-color 0.2s ease,
-        border-color 0.2s ease,
-        opacity 0.2s ease;
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        opacity 0.18s ease;
     }
 
     .today-card-item.is-card-pressing > .ios-card,
@@ -672,7 +637,7 @@
       transition: transform 0.28s cubic-bezier(0.28, 1.12, 0.48, 1);
     }
 
-    /* iOS-Style Circular Minus Badge (Top-Right of Active Cards in Edit Mode) */
+    /* iOS-Style Circular Minus Badge (Zero GPU Cost When Idle — Only Activates in Edit Mode) */
     .card-hide-btn {
       position: absolute;
       top: 12px;
@@ -684,21 +649,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background-color: rgba(235, 235, 240, 0.94);
-      backdrop-filter: blur(14px) saturate(180%);
-      -webkit-backdrop-filter: blur(14px) saturate(180%);
+      background-color: rgba(238, 238, 244, 0.94);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
       border: 0.5px solid rgba(255, 255, 255, 0.92);
-      box-shadow:
-        0 4px 12px rgba(0, 0, 0, 0.18),
-        0 1px 3px rgba(0, 0, 0, 0.10),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
       color: #1C1C1E;
       opacity: 0;
+      visibility: hidden;
       transform: scale(0.55);
       pointer-events: none;
       transition:
         opacity 0.18s ease,
         transform 0.24s cubic-bezier(0.32, 1.18, 0.52, 1),
+        visibility 0s linear 0.18s,
         background-color 0.16s ease;
     }
 
@@ -710,10 +674,7 @@
     html.dark .card-hide-btn {
       background-color: rgba(58, 58, 64, 0.94);
       border-color: rgba(255, 255, 255, 0.24);
-      box-shadow:
-        0 6px 16px rgba(0, 0, 0, 0.72),
-        0 1px 3px rgba(0, 0, 0, 0.48),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
       color: #FFFFFF;
     }
 
@@ -793,7 +754,15 @@
     #today-cards-stack.is-card-editing > .today-card-item:not(.hidden) > .card-hide-btn,
     .hidden-cards-stack.is-card-editing > .today-card-item:not(.hidden) > .card-hide-btn {
       opacity: 1;
+      visibility: visible;
       transform: scale(1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition:
+        opacity 0.18s ease,
+        transform 0.24s cubic-bezier(0.32, 1.18, 0.52, 1),
+        visibility 0s linear 0s,
+        background-color 0.16s ease;
     }
 
     #home-cards-stack.is-card-editing > .today-card-item:not(.is-card-dragging):not(.hidden) > .card-hide-btn,
@@ -929,23 +898,17 @@
     }
 
 
-    /* iOS 27 Liquid Glass Profile Switcher Pill */
+    /* iOS 27 Liquid Glass Profile Switcher Pill (Single-Pass GPU Blur) */
     .ios-glass-pill {
       background-color: var(--glass-popover-bg);
-      backdrop-filter: blur(18px) saturate(180%);
-      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 0.5px solid var(--glass-popover-border);
-      box-shadow:
-        0 4px 14px -2px rgba(0, 0, 0, 0.10),
-        0 1px 3px rgba(0, 0, 0, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.88);
     }
 
     html.dark .ios-glass-pill {
-      box-shadow:
-        0 8px 20px -2px rgba(0, 0, 0, 0.72),
-        0 2px 6px rgba(0, 0, 0, 0.50),
-        inset 0 1px 0 rgba(255, 255, 255, 0.20);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 
     /* iOS 27 UISegmentedControl with Gliding Spring Thumb & Swipe-Scrubbing */
@@ -969,7 +932,6 @@
     .ios-glass-popover.is-overstretching,
     .is-elastic-dragging {
       transition: none !important;
-      will-change: transform;
     }
 
     .ios-seg-indicator {
@@ -982,22 +944,17 @@
       box-shadow: var(--seg-thumb-shadow);
       pointer-events: none;
       z-index: 0;
-      transition: transform 0.32s cubic-bezier(0.32, 1.16, 0.54, 1), box-shadow 0.16s ease;
-      will-change: transform;
+      transition: transform 0.32s cubic-bezier(0.32, 1.16, 0.54, 1);
     }
 
     .ios-seg-indicator.is-scrubbing {
-      transition: box-shadow 0.12s ease;
-      box-shadow:
-        0 5px 14px rgba(0, 0, 0, 0.18),
-        0 1px 3px rgba(0, 0, 0, 0.10);
+      transition: none;
+      will-change: transform;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     }
 
     html.dark .ios-seg-indicator.is-scrubbing {
-      box-shadow:
-        0 6px 18px rgba(0, 0, 0, 0.82),
-        0 1px 3px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.72);
     }
 
     .ios-segmented > button {
@@ -1040,20 +997,28 @@
       transform-origin: center center;
       transform: translate3d(-50%, -10px, 0) scale(0.94);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      will-change: transform, opacity;
       transition:
         transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.22s ease;
+        opacity 0.22s ease,
+        visibility 0s linear 0.22s;
     }
 
     .today-profile-slot.is-revealed .today-profile-reveal {
       transform: translate3d(-50%, 0, 0) scale(1);
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      transition:
+        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s ease,
+        visibility 0s linear 0s;
     }
 
     .today-profile-reveal.is-pulling {
+      visibility: visible;
+      will-change: transform, opacity;
       transition: none !important;
     }
 
@@ -1154,45 +1119,34 @@
       width: 36px;
       height: 22px;
       border-radius: 9999px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(244, 245, 249, 0.95) 100%);
+      background: #FFFFFF;
       border: 0.5px solid rgba(0, 0, 0, 0.08);
-      box-shadow:
-        0 3px 10px rgba(0, 0, 0, 0.18),
-        0 1px 2px rgba(0, 0, 0, 0.10),
-        inset 0 1px 0 rgba(255, 255, 255, 1),
-        inset 0 -0.5px 1px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.20);
       cursor: pointer;
-      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease, background 0.15s ease;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease;
     }
 
     html.dark .ios-slider::-webkit-slider-thumb {
-      border-color: rgba(255, 255, 255, 0.22);
-      box-shadow:
-        0 4px 14px rgba(0, 0, 0, 0.68),
-        0 1px 3px rgba(0, 0, 0, 0.48),
-        inset 0 1px 0 rgba(255, 255, 255, 1);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.62);
     }
 
     /* Pure GPU-Composited Glossy Glass Lens State while Dragging (Zero Software Blur Lag) */
     .ios-slider:active::-webkit-slider-thumb {
       transform: scale(1.15, 1.22);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(242, 246, 255, 0.50) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.96);
       box-shadow:
-        0 8px 20px rgba(0, 0, 0, 0.22),
-        0 0 0 2px color-mix(in srgb, var(--slider-tint, #007AFF) 28%, transparent),
-        inset 0 1.5px 2px rgba(255, 255, 255, 1),
-        inset 0 -1px 2px rgba(0, 0, 0, 0.08);
+        0 6px 16px rgba(0, 0, 0, 0.22),
+        0 0 0 2px color-mix(in srgb, var(--slider-tint, #007AFF) 28%, transparent);
     }
 
     html.dark .ios-slider:active::-webkit-slider-thumb {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(210, 218, 232, 0.24) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.78);
+      background: rgba(235, 240, 250, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.80);
       box-shadow:
-        0 8px 22px rgba(0, 0, 0, 0.76),
-        0 0 0 2px color-mix(in srgb, var(--slider-tint, #0A84FF) 34%, transparent),
-        inset 0 1.5px 2px rgba(255, 255, 255, 0.88),
-        inset 0 -1px 2px rgba(0, 0, 0, 0.42);
+        0 6px 18px rgba(0, 0, 0, 0.72),
+        0 0 0 2px color-mix(in srgb, var(--slider-tint, #0A84FF) 34%, transparent);
     }
 
     .ios-slider::-moz-range-thumb {
@@ -1232,17 +1186,18 @@
       transition: none;
     }
 
-    /* Floating iOS 26/27 Liquid Glass Capsule Tab Bar (Left-Aligned, Compact Width, Same Height) */
+    /* Floating iOS 26/27 Liquid Glass Capsule Tab Bar (Single-Pass GPU Blur + Auto-Freed When Collapsed) */
     .ios-tabbar {
       background: var(--tabbar-bg);
-      backdrop-filter: blur(22px) saturate(190%);
-      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--tabbar-border);
       box-shadow: var(--tabbar-shadow);
-      transition: transform 0.40s cubic-bezier(0.22, 1.22, 0.40, 1), opacity 0.22s ease;
+      transition: transform 0.40s cubic-bezier(0.22, 1.22, 0.40, 1), opacity 0.22s ease, visibility 0s linear 0s;
       transform-origin: left bottom;
       transform: translate3d(0, 0, 0) scale(1);
       opacity: 1;
+      visibility: visible;
       will-change: transform, opacity;
       isolation: isolate;
       touch-action: none;
@@ -1253,13 +1208,15 @@
     .ios-tabbar.nav-collapsed {
       transform: translate3d(0, calc(100% + 40px), 0) scale(0.92);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
+      transition: transform 0.40s cubic-bezier(0.22, 1.22, 0.40, 1), opacity 0.22s ease, visibility 0s linear 0.22s;
     }
 
     .ios-glass-fab {
       background: var(--tabbar-bg);
-      backdrop-filter: blur(22px) saturate(190%);
-      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--tabbar-border);
       box-shadow: var(--tabbar-shadow);
       color: var(--tab-inactive-text);
@@ -1274,17 +1231,24 @@
       transform-origin: center center;
       transform: translate3d(-32px, 0, 0) scale(0.88);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      will-change: transform, opacity;
       transition:
         transform 0.42s cubic-bezier(0.22, 1.26, 0.40, 1),
-        opacity 0.22s ease;
+        opacity 0.22s ease,
+        visibility 0s linear 0.22s;
     }
 
     .ios-glass-fab.is-exposed {
       transform: translate3d(0, 0, 0) scale(1);
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      will-change: transform, opacity;
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1.26, 0.40, 1),
+        opacity 0.22s ease,
+        visibility 0s linear 0s;
     }
 
     .ios-glass-fab.is-exposed:active:not(.is-elastic-dragging) {
@@ -1297,13 +1261,20 @@
     }
 
     .ios-glass-fab.is-scrubbing {
+      visibility: visible;
+      will-change: transform, opacity;
       transition: none !important;
     }
 
     .ios-glass-fab.nav-collapsed {
       transform: translate3d(0, calc(100% + 40px), 0) scale(0.92) !important;
       opacity: 0 !important;
+      visibility: hidden !important;
       pointer-events: none !important;
+      transition:
+        transform 0.40s cubic-bezier(0.22, 1.22, 0.40, 1),
+        opacity 0.22s ease,
+        visibility 0s linear 0.22s !important;
     }
 
     .ios-glass-fab .fab-icon {
@@ -1315,7 +1286,6 @@
         transform 0.3s cubic-bezier(0.32, 1.18, 0.52, 1),
         opacity 0.2s ease,
         color 0.2s ease;
-      will-change: transform, opacity;
     }
 
     .ios-glass-fab .fab-icon-plus {
@@ -1396,15 +1366,18 @@
       z-index: 44;
       background: rgba(0, 0, 0, 0.14);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.2s ease, visibility 0s linear 0.2s;
     }
 
     html.dark .ios-popover-backdrop { background: rgba(0, 0, 0, 0.42); }
 
     .ios-popover-backdrop.open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      transition: opacity 0.2s ease, visibility 0s linear 0s;
     }
 
     .ios-glass-popover {
@@ -1415,23 +1388,25 @@
       z-index: 45;
       border-radius: 22px;
       background-color: var(--glass-popover-bg);
-      backdrop-filter: blur(24px) saturate(200%);
-      -webkit-backdrop-filter: blur(24px) saturate(200%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 0.5px solid var(--glass-popover-border);
       box-shadow: var(--glass-popover-shadow);
       transform-origin: top center;
       transform: translate3d(-50%, -8px, 0) scale(0.88);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: transform 0.26s cubic-bezier(0.28, 1.16, 0.48, 1), opacity 0.18s ease;
+      transition: transform 0.26s cubic-bezier(0.28, 1.16, 0.48, 1), opacity 0.18s ease, visibility 0s linear 0.26s;
       overflow: hidden;
-      will-change: transform, opacity;
     }
 
     .ios-glass-popover.open {
       transform: translate3d(-50%, 0, 0) scale(1);
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      transition: transform 0.26s cubic-bezier(0.28, 1.16, 0.48, 1), opacity 0.18s ease, visibility 0s linear 0s;
     }
 
     /* Vertical Swipe-Scrubbing Container & Live Glass Thumb */
@@ -1456,8 +1431,7 @@
       pointer-events: none;
       z-index: 0;
       opacity: 0;
-      will-change: transform, height, opacity;
-      transition: transform 0.28s cubic-bezier(0.32, 1.16, 0.54, 1), height 0.16s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+      transition: transform 0.28s cubic-bezier(0.32, 1.16, 0.54, 1), height 0.16s ease, opacity 0.14s ease;
     }
 
     html.dark .ios-vscrub-thumb {
@@ -1503,8 +1477,9 @@
       z-index: 46;
       background: rgba(0, 0, 0, 0.26);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.22s ease, visibility 0s linear 0.22s;
     }
 
     html.dark .ios-sheet-backdrop {
@@ -1513,7 +1488,9 @@
 
     .ios-sheet-backdrop.open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      transition: opacity 0.22s ease, visibility 0s linear 0s;
     }
 
     .ios-delete-sheet {
@@ -1525,32 +1502,44 @@
       z-index: 47;
       border-radius: 26px;
       background-color: var(--glass-popover-bg);
-      backdrop-filter: blur(28px) saturate(210%);
-      -webkit-backdrop-filter: blur(28px) saturate(210%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 0.5px solid var(--glass-popover-border);
       box-shadow: var(--glass-popover-shadow);
       transform: translate3d(-50%, 24px, 0) scale(0.94);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: transform 0.28s cubic-bezier(0.28, 1.14, 0.48, 1), opacity 0.18s ease;
+      transition: transform 0.28s cubic-bezier(0.28, 1.14, 0.48, 1), opacity 0.18s ease, visibility 0s linear 0.28s;
       overflow: hidden;
-      will-change: transform, opacity;
     }
 
     .ios-delete-sheet.open {
       transform: translate3d(-50%, 0, 0) scale(1);
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      transition: transform 0.28s cubic-bezier(0.28, 1.14, 0.48, 1), opacity 0.18s ease, visibility 0s linear 0s;
     }
 
-    /* Subtle iOS 27 Liquid Glass Dynamic Island Toast */
+    /* Subtle iOS 27 Liquid Glass Dynamic Island Toast (Zero GPU Cost When Hidden) */
+    #toast {
+      visibility: hidden;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0s linear 0.28s;
+    }
+
+    #toast.opacity-100 {
+      visibility: visible;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0s linear 0s;
+    }
+
     .ios-glass-toast {
       background-color: var(--glass-toast-bg);
       color: var(--glass-toast-text);
       border: 0.5px solid var(--glass-toast-border);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      box-shadow: 0 14px 32px -4px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 
     
@@ -1561,8 +1550,9 @@
       z-index: 48;
       background: rgba(0, 0, 0, 0.28);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.34s ease;
+      transition: opacity 0.34s ease, visibility 0s linear 0.34s;
     }
 
     html.dark .ios-add-sheet-backdrop {
@@ -1571,7 +1561,9 @@
 
     .ios-add-sheet-backdrop.open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      transition: opacity 0.34s ease, visibility 0s linear 0s;
     }
 
     .ios-add-sheet {
@@ -1583,24 +1575,26 @@
       z-index: 49;
       border-radius: 28px;
       background-color: var(--glass-popover-bg);
-      backdrop-filter: blur(28px) saturate(210%);
-      -webkit-backdrop-filter: blur(28px) saturate(210%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 0.5px solid var(--glass-popover-border);
       box-shadow: var(--glass-popover-shadow);
       transform-origin: center bottom;
       transform: translate3d(-50%, calc(100% + 28px), 0);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease, visibility 0s linear 0.44s;
       overflow: hidden;
-      will-change: transform, opacity;
       touch-action: none;
     }
 
     .ios-add-sheet.open {
       transform: translate3d(-50%, 0, 0);
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease, visibility 0s linear 0s;
     }
 
     .ios-add-sheet.is-scrubbing {
@@ -1720,6 +1714,7 @@
       background-color: var(--card-bg);
       background-image: var(--card-surface);
       border: 0.5px solid var(--card-border);
+      border-top-color: var(--card-top-rim);
       box-shadow: var(--card-shadow);
       contain: layout style;
       text-align: left;
@@ -1831,8 +1826,9 @@
       z-index: 47;
       background: rgba(0, 0, 0, 0.30);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.28s ease;
+      transition: opacity 0.28s ease, visibility 0s linear 0.28s;
     }
 
     html.dark .meal-chat-backdrop {
@@ -1841,7 +1837,9 @@
 
     .meal-chat-backdrop.open {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+      transition: opacity 0.28s ease, visibility 0s linear 0s;
     }
 
     .meal-chat-page {
@@ -1868,7 +1866,6 @@
         transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.22s ease,
         visibility 0s linear 0.34s;
-      will-change: transform, opacity;
       overscroll-behavior: contain;
       overflow: hidden;
     }
@@ -1876,16 +1873,14 @@
     html.dark .meal-chat-page {
       background-color: #111114;
       border-top-color: rgba(255, 255, 255, 0.14);
-      box-shadow:
-        0 -20px 56px -6px rgba(0, 0, 0, 0.92),
-        0 -2px 12px rgba(0, 0, 0, 0.72),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      box-shadow: 0 -14px 32px rgba(0, 0, 0, 0.80);
     }
 
     .meal-chat-page.open {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
+      will-change: transform;
       transition:
         transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.22s ease,
@@ -1973,7 +1968,6 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      will-change: transform;
       transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -2130,7 +2124,6 @@
       padding: 10px 14px calc(max(12px, var(--native-sab, env(safe-area-inset-bottom, 0px))) + 2px) 14px;
       border-top: 0.5px solid var(--separator);
       background-color: var(--bg-shell);
-      will-change: transform;
       transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -2498,7 +2491,6 @@
 
     .log-date-pill.is-date-scrubbing {
       cursor: grabbing;
-      will-change: transform;
       background-color: var(--seg-thumb);
       box-shadow:
         var(--seg-thumb-shadow),
@@ -2613,13 +2605,15 @@
       color: var(--text-tertiary);
       pointer-events: none;
       opacity: 0;
+      visibility: hidden;
       transform-origin: center center;
       transform: translate3d(-50%, 10px, 0);
-      will-change: transform, opacity;
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, color 0.16s ease;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, color 0.16s ease, visibility 0s linear 0.18s;
     }
 
     .adv-pull-peek.is-pulling {
+      visibility: visible;
+      will-change: transform, opacity;
       transition: color 0.16s ease !important;
     }
 
@@ -2807,6 +2801,7 @@
     /* 2. Flat Depth (Removes Shadows & Specular Rims; Floating Bar Matches Slider Pill Fill/Border/Thickness with Blur Kept) */
     html.ui-flat-depth {
       --card-surface: none;
+      --card-top-rim: var(--card-border);
       --card-shadow: none;
       --seg-track-shadow: none;
       --seg-thumb-shadow: none;
@@ -3092,36 +3087,6 @@
 
     html.ui-high-contrast .tabbar-lens {
       border: 1px solid var(--hc-border);
-    }
-
-    /* Native Android 120fps GPU Compositor Tuning (Crisp Frosted Glass at 4x-6x Lower Blur Readback Cost) */
-    html.mac-native {
-      --card-shadow:
-        0 2px 6px rgba(0, 0, 0, 0.06),
-        0 10px 22px -6px rgba(0, 0, 0, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.92);
-    }
-
-    html.mac-native.dark {
-      --card-shadow:
-        0 10px 24px -6px rgba(0, 0, 0, 0.88),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
-
-    html.mac-native .ios-tabbar,
-    html.mac-native .ios-glass-fab,
-    html.mac-native .ios-glass-pill,
-    html.mac-native .card-hide-btn,
-    html.mac-native .ios-glass-toast {
-      backdrop-filter: blur(10px) saturate(140%);
-      -webkit-backdrop-filter: blur(10px) saturate(140%);
-    }
-
-    html.mac-native .ios-glass-popover,
-    html.mac-native .ios-delete-sheet,
-    html.mac-native .ios-add-sheet {
-      backdrop-filter: blur(12px) saturate(145%);
-      -webkit-backdrop-filter: blur(12px) saturate(145%);
     }
 
     /* Native Android Edge-to-Edge Safe-Area Overrides (Floating Bar, FAB, Toast & Full-Bleed Frame) */
@@ -6984,118 +6949,12 @@
         };
 
         const shouldIgnoreTarget = isGestureIgnoredTarget;
-        let edgeTouchBound = false;
-
-        const onEdgeTouchMove = (e) => {
-          if (isCardDragging) {
-            touchActive = false;
-            isOverscrolling = false;
-            detachEdgeTouchMove();
-            return;
-          }
-          if (!touchActive || e.touches.length !== 1) return;
-
-          const curX = e.touches[0].clientX;
-          const curY = e.touches[0].clientY;
-          const dy = curY - lastTouchY;
-          const totalDx = curX - touchStartX;
-          const totalDy = curY - touchStartY;
-          const now = performance.now();
-          const dt = Math.max(0.008, (now - lastTouchTime) / 1000);
-
-          lastTouchY = curY;
-          lastTouchTime = now;
-
-          const curScroll = scroller.scrollTop;
-          const atTop = curScroll <= 0.5;
-          const atBottom = curScroll >= cachedMaxScroll - 0.5;
-
-          if (!isOverscrolling) {
-            if (Math.abs(totalDx) > Math.abs(totalDy) && Math.abs(totalDx) > 8) {
-              touchActive = false;
-              detachEdgeTouchMove();
-              return;
-            }
-            if ((atTop && dy > 0) || (atBottom && dy < 0)) {
-              isOverscrolling = true;
-              rawPull = dy;
-            } else if (Math.abs(totalDy) > 6) {
-              // User scrolled inward into the page: release touchmove immediately for 120fps compositor scroll
-              touchActive = false;
-              detachEdgeTouchMove();
-              return;
-            } else {
-              return;
-            }
-          } else {
-            const prevSign = Math.sign(rawPull);
-            rawPull += dy;
-            if (prevSign !== 0 && Math.sign(rawPull) !== prevSign) {
-              isOverscrolling = false;
-              rawPull = 0;
-              offset = 0;
-              velocity = 0;
-              scheduleStretchPaint();
-              return;
-            }
-          }
-
-          if (isOverscrolling) {
-            if (e.cancelable) e.preventDefault();
-            const nextOffset = rubberBand(rawPull);
-            velocity = Math.max(-720, Math.min(720, (nextOffset - offset) / dt));
-            offset = nextOffset;
-            scheduleStretchPaint();
-
-            if (
-              !isTodayProfileRevealed &&
-              !revealHapticFired &&
-              offset >= PULL_REVEAL_THRESHOLD
-            ) {
-              revealHapticFired = true;
-              haptic(12);
-            } else if (
-              activeTab === 'profile' &&
-              !isAdvSettingsOpen &&
-              !revealHapticFired &&
-              offset <= -BOTTOM_ADV_REVEAL_THRESHOLD
-            ) {
-              revealHapticFired = true;
-              haptic(12);
-            } else if (!deepPullHapticFired && Math.abs(offset) > 46) {
-              deepPullHapticFired = true;
-              haptic(6);
-            }
-          }
-        };
-
-        const attachEdgeTouchMove = () => {
-          if (edgeTouchBound) return;
-          edgeTouchBound = true;
-          scroller.addEventListener('touchmove', onEdgeTouchMove, { passive: false });
-        };
-
-        const detachEdgeTouchMove = () => {
-          if (!edgeTouchBound) return;
-          edgeTouchBound = false;
-          scroller.removeEventListener('touchmove', onEdgeTouchMove);
-        };
 
         scroller.addEventListener(
           'touchstart',
           (e) => {
             if ((state.ui && !state.ui.overscrollPhysics) || isCardDragging || isMealChatOpen || e.touches.length !== 1 || shouldIgnoreTarget(e.target)) {
               touchActive = false;
-              detachEdgeTouchMove();
-              return;
-            }
-            const curScroll = scroller.scrollTop;
-            cachedMaxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-            const nearEdge = curScroll <= 1.5 || curScroll >= cachedMaxScroll - 1.5 || Math.abs(offset) > 0.5;
-            if (!nearEdge) {
-              // Mid-page touch: ZERO non-passive listeners -> 100% GPU compositor 120fps scrolling!
-              touchActive = false;
-              detachEdgeTouchMove();
               return;
             }
             stopSpring();
@@ -7107,17 +6966,95 @@
             touchStartY = e.touches[0].clientY;
             lastTouchY = touchStartY;
             lastTouchTime = performance.now();
+            cachedMaxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
             deepPullHapticFired = false;
             revealHapticFired = false;
             isLatchSettling = false;
             velocity = 0;
-            attachEdgeTouchMove();
           },
           { passive: true }
         );
 
+        scroller.addEventListener(
+          'touchmove',
+          (e) => {
+            if (isCardDragging) {
+              touchActive = false;
+              isOverscrolling = false;
+              return;
+            }
+            if (!touchActive || e.touches.length !== 1) return;
+
+            const curX = e.touches[0].clientX;
+            const curY = e.touches[0].clientY;
+            const dy = curY - lastTouchY;
+            const totalDx = curX - touchStartX;
+            const totalDy = curY - touchStartY;
+            const now = performance.now();
+            const dt = Math.max(0.008, (now - lastTouchTime) / 1000);
+
+            lastTouchY = curY;
+            lastTouchTime = now;
+
+            const atTop = scroller.scrollTop <= 0.5;
+            const atBottom = scroller.scrollTop >= cachedMaxScroll - 0.5;
+
+            if (!isOverscrolling) {
+              if (Math.abs(totalDx) > Math.abs(totalDy) && Math.abs(totalDx) > 8) {
+                touchActive = false;
+                return;
+              }
+              if ((atTop && dy > 0) || (atBottom && dy < 0)) {
+                isOverscrolling = true;
+                rawPull = dy;
+              } else {
+                return;
+              }
+            } else {
+              const prevSign = Math.sign(rawPull);
+              rawPull += dy;
+              if (prevSign !== 0 && Math.sign(rawPull) !== prevSign) {
+                isOverscrolling = false;
+                rawPull = 0;
+                offset = 0;
+                velocity = 0;
+                scheduleStretchPaint();
+                return;
+              }
+            }
+
+            if (isOverscrolling) {
+              if (e.cancelable) e.preventDefault();
+              const nextOffset = rubberBand(rawPull);
+              velocity = Math.max(-720, Math.min(720, (nextOffset - offset) / dt));
+              offset = nextOffset;
+              scheduleStretchPaint();
+
+              if (
+                !isTodayProfileRevealed &&
+                !revealHapticFired &&
+                offset >= PULL_REVEAL_THRESHOLD
+              ) {
+                revealHapticFired = true;
+                haptic(12);
+              } else if (
+                activeTab === 'profile' &&
+                !isAdvSettingsOpen &&
+                !revealHapticFired &&
+                offset <= -BOTTOM_ADV_REVEAL_THRESHOLD
+              ) {
+                revealHapticFired = true;
+                haptic(12);
+              } else if (!deepPullHapticFired && Math.abs(offset) > 46) {
+                deepPullHapticFired = true;
+                haptic(6);
+              }
+            }
+          },
+          { passive: false }
+        );
+
         const endTouchOverscroll = () => {
-          detachEdgeTouchMove();
           if (!touchActive) return;
           touchActive = false;
           if (isOverscrolling || Math.abs(offset) > 0.2) {
@@ -7575,19 +7512,7 @@
         renderHiddenCardsUI();
       }
 
-      const onCardDragTouchGuard = (e) => {
-        if (isCardDragging && e.cancelable) e.preventDefault();
-      };
       let cardDragTouchGuardBound = false;
-      function setCardDragTouchGuard(active) {
-        if (active && !cardDragTouchGuardBound) {
-          cardDragTouchGuardBound = true;
-          window.addEventListener('touchmove', onCardDragTouchGuard, { passive: false });
-        } else if (!active && cardDragTouchGuardBound) {
-          cardDragTouchGuardBound = false;
-          window.removeEventListener('touchmove', onCardDragTouchGuard);
-        }
-      }
 
       function bindCardStackReordering(tabName) {
         const cfg = getTabCardConfig(tabName);
@@ -7828,7 +7753,6 @@
           draggedCard.style.transform = 'translate3d(0, 0, 0)';
 
           isCardDragging = true;
-          setCardDragTouchGuard(true);
           orderChanged = false;
           dragStartClientY = lastClientY;
           dragStartScrollTop = scroller.scrollTop;
@@ -7874,7 +7798,6 @@
           const cardLabel = (CARD_META[settlingCard.dataset.cardId] && CARD_META[settlingCard.dataset.cardId].label) || 'Card';
 
           isCardDragging = false;
-          setCardDragTouchGuard(false);
           lastCardDragEndTime = performance.now();
           pointerId = null;
           candidateCard = null;
@@ -7921,7 +7844,17 @@
           }, 300);
         };
 
-        // Dynamic touchmove guard is attached exclusively while a card is actively lifted
+        // Single shared non-passive touchmove guard while any card is actively lifted
+        if (!cardDragTouchGuardBound) {
+          cardDragTouchGuardBound = true;
+          window.addEventListener(
+            'touchmove',
+            (e) => {
+              if (isCardDragging && e.cancelable) e.preventDefault();
+            },
+            { passive: false }
+          );
+        }
 
         // Tap top-right iOS minus/plus badge in Edit Mode to hide active card or restore hidden card instantly
         panel.addEventListener('click', (e) => {
@@ -9861,9 +9794,13 @@
           true
         );
 
-        const onSheetTouchGuard = (e) => {
-          if (isDragging && e.cancelable) e.preventDefault();
-        };
+        sheet.addEventListener(
+          'touchmove',
+          (e) => {
+            if (isDragging && e.cancelable) e.preventDefault();
+          },
+          { passive: false }
+        );
 
         const flushSheetDrag = () => {
           moveRaf = null;
@@ -9892,7 +9829,6 @@
           window.removeEventListener('pointermove', onPointerMove);
           window.removeEventListener('pointerup', finishSheetDrag);
           window.removeEventListener('pointercancel', finishSheetDrag);
-          sheet.removeEventListener('touchmove', onSheetTouchGuard);
         };
 
         const onPointerMove = (e) => {
@@ -9911,7 +9847,6 @@
             }
             if (Math.abs(dy) < 5) return;
             isDragging = true;
-            sheet.addEventListener('touchmove', onSheetTouchGuard, { passive: false });
             if (document.activeElement && sheet.contains(document.activeElement)) {
               document.activeElement.blur();
             }
@@ -10512,13 +10447,11 @@
           }
         });
 
-        // rAF-Throttled Auto-Collapse Floating Tab Bar on Scroll (Zero Per-Frame Layout Reads)
+        // rAF-Throttled Auto-Collapse Floating Tab Bar on Scroll
         if (DOM.scroller && DOM.floatingNav) {
           let lastScrollTop = 0;
           let scrollRaf = null;
           let navCollapsed = false;
-          let cachedMaxScroll = 0;
-          let maxScrollStamp = 0;
 
           DOM.scroller.addEventListener(
             'scroll',
@@ -10535,17 +10468,12 @@
                   DOM.scroller.scrollTop = adjusted;
                   currentScroll = adjusted;
                   lastScrollTop = adjusted;
-                  maxScrollStamp = 0;
                 }
-                const now = performance.now();
-                if (now - maxScrollStamp > 350) {
-                  cachedMaxScroll = Math.max(0, DOM.scroller.scrollHeight - DOM.scroller.clientHeight);
-                  maxScrollStamp = now;
-                }
+                const maxScroll = DOM.scroller.scrollHeight - DOM.scroller.clientHeight;
                 const delta = currentScroll - lastScrollTop;
 
                 let shouldCollapse = navCollapsed;
-                if (currentScroll <= 24 || (cachedMaxScroll > 48 && currentScroll >= cachedMaxScroll - 24)) {
+                if (currentScroll <= 24 || currentScroll >= maxScroll - 24) {
                   shouldCollapse = false;
                 } else if (delta > 8) {
                   shouldCollapse = true;
@@ -16237,15 +16165,19 @@
           let detentFired = false;
           let startedInBody = false;
 
-          const onChatTouchGuard = (e) => {
-            if (isDragging && e.cancelable) e.preventDefault();
-          };
+          // Prevent native browser overscroll/scroll jitter while actively scrubbing
+          sheet.addEventListener(
+            'touchmove',
+            (e) => {
+              if (isDragging && e.cancelable) e.preventDefault();
+            },
+            { passive: false }
+          );
 
           const detachWin = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onEnd);
             window.removeEventListener('pointercancel', onEnd);
-            sheet.removeEventListener('touchmove', onChatTouchGuard);
           };
 
           const flushDrag = () => {
@@ -16305,7 +16237,6 @@
                 return;
               }
               isDragging = true;
-              sheet.addEventListener('touchmove', onChatTouchGuard, { passive: false });
               if (document.activeElement && sheet.contains(document.activeElement)) {
                 document.activeElement.blur();
               }
@@ -16548,7 +16479,6 @@
         scroller.dataset.pageSwipeBound = 'true';
 
         let touchActive = false;
-        let activePointerId = null;
         let isHorizontalSwipe = false;
         let abortedForVertical = false;
         let startX = 0;
@@ -16672,19 +16602,17 @@
         };
 
         scroller.addEventListener(
-          'pointerdown',
+          'touchstart',
           (e) => {
-            if (!e.isPrimary || e.pointerType === 'mouse' || shouldIgnoreTarget(e.target)) {
+            if (e.touches.length !== 1 || shouldIgnoreTarget(e.target)) {
               touchActive = false;
-              activePointerId = null;
               return;
             }
             touchActive = true;
-            activePointerId = e.pointerId;
             isHorizontalSwipe = false;
             abortedForVertical = false;
-            startX = e.clientX;
-            startY = e.clientY;
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
             cachedPageStride = Math.max(260, track.clientWidth || 360) + 32;
             lastX = startX;
             lastTime = performance.now();
@@ -16695,18 +16623,17 @@
         );
 
         scroller.addEventListener(
-          'pointermove',
+          'touchmove',
           (e) => {
-            if (!touchActive || abortedForVertical || e.pointerId !== activePointerId) return;
+            if (!touchActive || abortedForVertical || e.touches.length !== 1) return;
             if (isCardDragging) {
               touchActive = false;
-              activePointerId = null;
               isHorizontalSwipe = false;
               return;
             }
 
-            const curX = e.clientX;
-            const curY = e.clientY;
+            const curX = e.touches[0].clientX;
+            const curY = e.touches[0].clientY;
             const dx = curX - startX;
             const dy = curY - startY;
             const now = performance.now();
@@ -16716,19 +16643,18 @@
               if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
                 abortedForVertical = true;
                 touchActive = false;
-                activePointerId = null;
                 return;
               }
               if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) * 1.15) {
                 return;
               }
               isHorizontalSwipe = true;
-              try { scroller.setPointerCapture(e.pointerId); } catch (_) {}
               setFloatingBarCollapsed(false);
               prepareSideBySideDrag();
               haptic(5);
             }
 
+            if (e.cancelable) e.preventDefault();
             velocityX = (curX - lastX) / dt;
             lastX = curX;
             lastTime = now;
@@ -16738,25 +16664,17 @@
               moveRaf = requestAnimationFrame(flushSwipeFrame);
             }
           },
-          { passive: true }
+          { passive: false }
         );
 
-        const finishPageSwipe = (e) => {
-          if (!touchActive || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
-          const capturedId = activePointerId;
+        const finishPageSwipe = () => {
+          if (!touchActive) return;
           touchActive = false;
-          activePointerId = null;
 
           if (moveRaf !== null) {
             cancelAnimationFrame(moveRaf);
             moveRaf = null;
           }
-
-          try {
-            if (capturedId !== null && scroller.hasPointerCapture && scroller.hasPointerCapture(capturedId)) {
-              scroller.releasePointerCapture(capturedId);
-            }
-          } catch (_) {}
 
           if (!isHorizontalSwipe) return;
           isHorizontalSwipe = false;
@@ -16779,8 +16697,8 @@
           }
         };
 
-        scroller.addEventListener('pointerup', finishPageSwipe, { passive: true });
-        scroller.addEventListener('pointercancel', finishPageSwipe, { passive: true });
+        scroller.addEventListener('touchend', finishPageSwipe, { passive: true });
+        scroller.addEventListener('touchcancel', finishPageSwipe, { passive: true });
 
         // Desktop / Trackpad Horizontal Two-Finger Scroll to Switch Tab
         scroller.addEventListener(
