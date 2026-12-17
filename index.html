@@ -47,6 +47,14 @@
           if (typeof window.MacNative.setSystemBars === 'function') {
             window.MacNative.setSystemBars(Boolean(isDark));
           }
+          if (typeof window.MacNative.setRefreshRate === 'function') {
+            var rrRaw = ui.refreshRate;
+            var rrNum = Number(rrRaw);
+            var rrInit = (rrRaw === 'auto' || rrRaw === 0 || rrRaw === '0')
+              ? 0
+              : (rrNum === 60 || rrNum === 90 || rrNum === 120) ? rrNum : 0;
+            window.MacNative.setRefreshRate(rrInit);
+          }
         }
       } catch (e) {}
     })();
@@ -663,6 +671,213 @@
       transition: transform 0.28s cubic-bezier(0.28, 1.12, 0.48, 1);
     }
 
+    /* iOS-Style Circular Minus Badge (Top-Right of Active Cards in Edit Mode) */
+    .card-hide-btn {
+      position: absolute;
+      top: 12px;
+      right: -5px;
+      z-index: 38;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(235, 235, 240, 0.94);
+      backdrop-filter: blur(14px) saturate(180%);
+      -webkit-backdrop-filter: blur(14px) saturate(180%);
+      border: 0.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.18),
+        0 1px 3px rgba(0, 0, 0, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      color: #1C1C1E;
+      opacity: 0;
+      transform: scale(0.55);
+      pointer-events: none;
+      transition:
+        opacity 0.18s ease,
+        transform 0.24s cubic-bezier(0.32, 1.18, 0.52, 1),
+        background-color 0.16s ease;
+    }
+
+    .today-card-item[data-card-id="meal-chat"] > .card-hide-btn {
+      top: -7px;
+      right: -5px;
+    }
+
+    html.dark .card-hide-btn {
+      background-color: rgba(58, 58, 64, 0.94);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.72),
+        0 1px 3px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+    }
+
+    html.ui-no-blur .card-hide-btn {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background-color: #FFFFFF;
+      border: 1px solid rgba(60, 60, 67, 0.24);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06);
+      color: #1C1C1E;
+    }
+
+    html.dark.ui-no-blur .card-hide-btn {
+      background-color: #FFFFFF;
+      border: 1px solid rgba(142, 142, 147, 0.58);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.62);
+      color: #1C1C1E;
+    }
+
+    .btn-macro-step,
+    #btn-weight-minus,
+    #btn-weight-plus {
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
+    html.ui-flat-depth .card-hide-btn {
+      box-shadow: none !important;
+      border-width: 1px;
+    }
+
+    .card-hide-minus {
+      display: block;
+      width: 11px;
+      height: 2.2px;
+      border-radius: 9999px;
+      background-color: currentColor;
+    }
+
+    #home-cards-stack.is-card-editing > .today-card-item:not(.hidden) > .card-hide-btn,
+    #today-cards-stack.is-card-editing > .today-card-item:not(.hidden) > .card-hide-btn {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    #home-cards-stack.is-card-editing > .today-card-item:not(.is-card-dragging):not(.hidden) > .card-hide-btn,
+    #today-cards-stack.is-card-editing > .today-card-item:not(.is-card-dragging):not(.hidden) > .card-hide-btn {
+      pointer-events: auto;
+    }
+
+    .card-hide-btn:active {
+      transform: scale(0.88) !important;
+    }
+
+    /* Dedicated Hidden Cards Section (Bottom of Today & Profile Pages) */
+    .hidden-cards-zone {
+      margin-top: 22px;
+      padding-bottom: 4px;
+      transition: opacity 0.24s ease;
+    }
+
+    .hidden-cards-zone.hidden {
+      display: none !important;
+    }
+
+    .hidden-zone-header {
+      display: flex;
+      align-items: center;
+      padding: 4px 12px 14px 12px;
+    }
+
+    .hidden-zone-line {
+      width: 100%;
+      height: 0.5px;
+      background-color: var(--separator);
+      transition: background-color 0.2s ease;
+    }
+
+    .hidden-cards-zone.is-drop-active .hidden-zone-line {
+      background-color: color-mix(in srgb, var(--energy) 52%, transparent);
+    }
+
+    .hidden-zone-empty {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      text-align: center;
+      transition: color 0.2s ease;
+    }
+
+    .hidden-cards-zone.is-drop-active .hidden-zone-empty {
+      color: var(--energy);
+    }
+
+    .hidden-cards-stack {
+      position: relative;
+    }
+
+    .hidden-cards-stack.is-reordering .today-card-item:not(.is-card-dragging) > .ios-card,
+    .hidden-cards-stack.is-reordering .today-card-item:not(.is-card-dragging) .chat-composer-bar {
+      opacity: 0.92;
+    }
+
+    /* Cards in Hidden Section stay 100% live & interactive, rendered translucent */
+    .hidden-cards-stack > .today-card-item {
+      opacity: 0.46;
+      transition: opacity 0.24s ease;
+    }
+
+    .hidden-cards-stack > .today-card-item.is-card-dragging {
+      opacity: 0.72;
+    }
+
+    .today-card-item.is-card-restoring {
+      transform-origin: center top;
+      will-change: transform, opacity;
+    }
+
+    .card-restore-plus {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--seg-track);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .adv-hidden-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .adv-hidden-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background-color: var(--seg-track);
+      box-shadow: var(--seg-track-shadow);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    html.ui-flat-depth .adv-hidden-chip {
+      box-shadow: none !important;
+    }
+
+    .adv-section-spaced {
+      margin-top: 4px;
+    }
+
     @media (hover: hover) and (pointer: fine) {
       .today-card-item > .ios-section-header,
       .today-card-item > div > .ios-section-header {
@@ -1033,6 +1248,43 @@
       transform: translate3d(0, calc(100% + 40px), 0) scale(0.92) !important;
       opacity: 0 !important;
       pointer-events: none !important;
+    }
+
+    .ios-glass-fab .fab-icon {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      pointer-events: none;
+      transition:
+        transform 0.3s cubic-bezier(0.32, 1.18, 0.52, 1),
+        opacity 0.2s ease,
+        color 0.2s ease;
+      will-change: transform, opacity;
+    }
+
+    .ios-glass-fab .fab-icon-plus {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .ios-glass-fab .fab-icon-tick {
+      opacity: 0;
+      transform: scale(0.45) rotate(-42deg);
+      color: inherit;
+    }
+
+    .ios-glass-fab.is-done-mode .fab-icon-plus {
+      opacity: 0;
+      transform: scale(0.45) rotate(42deg);
+    }
+
+    .ios-glass-fab.is-done-mode .fab-icon-tick {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .ios-glass-fab.is-instant-icon .fab-icon {
+      transition: none !important;
     }
 
     /* Translucent Active Selection Pill inside Floating Liquid Glass Tab Bar */
@@ -2668,7 +2920,8 @@
 
     /* 7. Compact Density (Tighter Padding, Stack Gaps & Hero Digits) */
     html.ui-compact #home-cards-stack > :not(.hidden) ~ :not(.hidden),
-    html.ui-compact #today-cards-stack > :not(.hidden) ~ :not(.hidden) {
+    html.ui-compact #today-cards-stack > :not(.hidden) ~ :not(.hidden),
+    html.ui-compact .hidden-cards-stack > :not(.hidden) ~ :not(.hidden) {
       margin-top: 0.55rem;
     }
 
@@ -3209,6 +3462,15 @@
 
           </div>
 
+          <!-- Dedicated Hidden Section for Today Cards (Drag Cards Here to Hide / Drag Back Up to Restore) -->
+          <div id="home-hidden-zone" class="hidden-cards-zone hidden" aria-label="Hidden Today cards">
+            <div class="hidden-zone-header">
+              <span class="hidden-zone-line" aria-hidden="true"></span>
+            </div>
+            <div id="home-hidden-stack" class="hidden-cards-stack space-y-3.5 relative" role="list" aria-label="Hidden Today cards"></div>
+            <div id="home-hidden-empty" class="hidden-zone-empty">Drag a card here to hide</div>
+          </div>
+
         </section>
 
         <!-- ========================================================= -->
@@ -3589,6 +3851,15 @@
 
           </div>
 
+          <!-- Dedicated Hidden Section for Profile Cards (Drag Cards Here to Hide / Drag Back Up to Restore) -->
+          <div id="today-hidden-zone" class="hidden-cards-zone hidden" aria-label="Hidden Profile cards">
+            <div class="hidden-zone-header">
+              <span class="hidden-zone-line" aria-hidden="true"></span>
+            </div>
+            <div id="today-hidden-stack" class="hidden-cards-stack space-y-3.5 relative" role="list" aria-label="Hidden Profile cards"></div>
+            <div id="today-hidden-empty" class="hidden-zone-empty">Drag a card here to hide</div>
+          </div>
+
           <!-- Minimal Fallback Trigger (Only Visible when Overscroll Spring Physics is OFF) -->
           <div id="adv-fallback-wrap" class="adv-fallback-wrap hidden">
             <button id="btn-open-adv-settings-fallback" type="button" aria-label="Preferences" class="tap-ios pill-subtle px-4 py-2 rounded-full inline-flex items-center justify-center gap-1 txt-tertiary">
@@ -3634,7 +3905,7 @@
       </button>
     </nav>
 
-    <!-- Detached Liquid Glass Plus Droplet Beside Floating Bar (Exposes on Profile Tab) -->
+    <!-- Detached Liquid Glass Action Droplet Beside Floating Bar (Plus on Profile, Smoothly Morphs to iOS 27 Tick in Edit Mode) -->
     <button
       id="btn-add-profile"
       type="button"
@@ -3642,8 +3913,11 @@
       title="Add Person"
       class="ios-glass-fab absolute bottom-5 rounded-full flex items-center justify-center cursor-pointer select-none"
     >
-      <svg class="w-[24px] h-[24px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+      <svg class="fab-icon fab-icon-plus w-[24px] h-[24px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5" />
+      </svg>
+      <svg class="fab-icon fab-icon-tick w-[24px] h-[24px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5.4 13.2L10.6 18.5L18.6 5.5" />
       </svg>
     </button>
 
@@ -3947,6 +4221,17 @@
             <span class="adv-chip-title">High Contrast</span>
           </button>
         </div>
+
+        <div class="adv-section adv-section-spaced">
+          <span class="adv-section-label">Refresh Rate</span>
+          <div class="grid grid-cols-4 ios-segmented" role="group" aria-label="Refresh Rate">
+            <span id="seg-indicator-refresh-rate" class="ios-seg-indicator" style="width: calc((100% - 6px) / 4);"></span>
+            <button type="button" data-refresh-rate="auto" class="btn-refresh-rate tap-ios py-1.5 rounded-full text-[13px] font-semibold">Auto</button>
+            <button type="button" data-refresh-rate="60" class="btn-refresh-rate tap-ios py-1.5 rounded-full text-[13px] font-semibold">60 Hz</button>
+            <button type="button" data-refresh-rate="90" class="btn-refresh-rate tap-ios py-1.5 rounded-full text-[13px] font-semibold">90 Hz</button>
+            <button type="button" data-refresh-rate="120" class="btn-refresh-rate tap-ios py-1.5 rounded-full text-[13px] font-semibold">120 Hz</button>
+          </div>
+        </div>
       </div>
 
       <!-- TAB 2: GESTURES -->
@@ -3992,6 +4277,14 @@
           <button id="toggle-compact" data-ui-toggle="compactDensity" type="button" role="switch" aria-checked="false" class="adv-chip tap-ios">
             <span class="adv-chip-title">Compact</span>
           </button>
+        </div>
+
+        <div id="adv-hidden-cards-section" class="adv-section adv-section-spaced hidden">
+          <div class="flex items-center justify-between px-1">
+            <span class="adv-section-label" style="padding: 0;">Hidden Cards</span>
+            <button id="btn-restore-all-cards" type="button" class="tap-ios text-[11px] font-semibold" style="color: var(--energy);">Show All</button>
+          </div>
+          <div id="adv-hidden-cards-list" class="adv-hidden-chips"></div>
         </div>
       </div>
     </div>
@@ -4113,10 +4406,12 @@
       const GOAL_MODES = ['deficit', 'maintain', 'surplus'];
       const THEME_MODES = ['system', 'light', 'dark'];
       const REDUCE_MOTION_MODES = ['auto', 'off', 'on'];
+      const REFRESH_RATE_MODES = ['auto', 60, 90, 120];
       const DEFAULT_UI_PREFS = {
         reduceTransparency: false,
         flatDepth: false,
         reduceMotion: 'auto',
+        refreshRate: 'auto',
         oledCards: false,
         hapticsEnabled: true,
         lockCardLayout: false,
@@ -4144,6 +4439,17 @@
       };
       const DEFAULT_CARD_ORDER = ['macro-split', 'energy-target', 'activity-level', 'body-weight', 'macro-tuning', 'data-backup'];
       const DEFAULT_HOME_CARD_ORDER = ['meal-chat', 'intake', 'intake-log'];
+      const CARD_META = {
+        'meal-chat': { label: 'Meal Search', tab: 'today' },
+        'intake': { label: "Today's Intake", tab: 'today' },
+        'intake-log': { label: 'Intake Log', tab: 'today' },
+        'macro-split': { label: 'Macro Split', tab: 'profile' },
+        'energy-target': { label: 'Energy Target', tab: 'profile' },
+        'activity-level': { label: 'Activity Level', tab: 'profile' },
+        'body-weight': { label: 'Body Weight', tab: 'profile' },
+        'macro-tuning': { label: 'Macro Tuning', tab: 'profile' },
+        'data-backup': { label: 'Data & Backup', tab: 'profile' },
+      };
       const MACRO_KEYS = ['p', 'c', 'f'];
       const INTAKE_KEYS = ['kcal', 'p', 'c', 'f', 'fiber', 'sugar', 'sodium', 'cholesterol'];
       const ADV_INTAKE_KEYS = ['fiber', 'sugar', 'sodium', 'cholesterol'];
@@ -4213,6 +4519,15 @@
         DOM.viewProfile = byId('view-profile');
         DOM.todayCardsStack = byId('today-cards-stack');
         DOM.homeCardsStack = byId('home-cards-stack');
+        DOM.homeHiddenZone = byId('home-hidden-zone');
+        DOM.homeHiddenStack = byId('home-hidden-stack');
+        DOM.homeHiddenEmpty = byId('home-hidden-empty');
+        DOM.todayHiddenZone = byId('today-hidden-zone');
+        DOM.todayHiddenStack = byId('today-hidden-stack');
+        DOM.todayHiddenEmpty = byId('today-hidden-empty');
+        DOM.advHiddenCardsSection = byId('adv-hidden-cards-section');
+        DOM.advHiddenCardsList = byId('adv-hidden-cards-list');
+        DOM.btnRestoreAllCards = byId('btn-restore-all-cards');
 
         // App Shell & Today Profile Pill & Popover
         DOM.appShell = document.querySelector('.app-shell');
@@ -4319,6 +4634,7 @@
         };
         DOM.toggleSuggestions = byId('toggle-suggestions');
         DOM.segReduceMotion = byId('seg-indicator-reduce-motion');
+        DOM.segRefreshRate = byId('seg-indicator-refresh-rate');
 
         // Quick-Log Meal Chatbox & Dedicated Keyboard-Aware Chat Page
         DOM.btnOpenMealChat = byId('btn-open-meal-chat');
@@ -4448,6 +4764,7 @@
         DOM.themeBtns = Array.from(document.querySelectorAll('.btn-theme-mode'));
         DOM.advTabBtns = Array.from(document.querySelectorAll('.btn-adv-tab'));
         DOM.reduceMotionBtns = Array.from(document.querySelectorAll('.btn-reduce-motion'));
+        DOM.refreshRateBtns = Array.from(document.querySelectorAll('.btn-refresh-rate'));
         DOM.uiToggleBtns = Array.from(document.querySelectorAll('[data-ui-toggle]'));
         DOM.backupBtns = Array.from(document.querySelectorAll('.btn-backup-mode'));
         DOM.macroStepBtns = Array.from(document.querySelectorAll('.btn-macro-step'));
@@ -4803,12 +5120,33 @@
         return cleaned;
       }
 
+      function normalizeHiddenCards(raw) {
+        if (!Array.isArray(raw)) return [];
+        const seen = new Set();
+        const out = [];
+        for (let i = 0; i < raw.length; i++) {
+          const id = raw[i];
+          if (typeof id === 'string' && Object.prototype.hasOwnProperty.call(CARD_META, id) && !seen.has(id)) {
+            seen.add(id);
+            out.push(id);
+          }
+        }
+        return out;
+      }
+
       function normalizeUiPrefs(raw) {
         const out = Object.assign({}, DEFAULT_UI_PREFS);
         if (!raw || typeof raw !== 'object') return out;
         Object.keys(DEFAULT_UI_PREFS).forEach((key) => {
           if (key === 'reduceMotion') {
             if (REDUCE_MOTION_MODES.includes(raw.reduceMotion)) out.reduceMotion = raw.reduceMotion;
+          } else if (key === 'refreshRate') {
+            if (raw.refreshRate === 'auto' || raw.refreshRate === 0 || raw.refreshRate === '0') {
+              out.refreshRate = 'auto';
+            } else {
+              const rr = parseInt(raw.refreshRate, 10);
+              if (rr === 60 || rr === 90 || rr === 120) out.refreshRate = rr;
+            }
           } else if (typeof raw[key] === 'boolean') {
             out[key] = raw[key];
           }
@@ -4824,6 +5162,7 @@
           ui: Object.assign({}, DEFAULT_UI_PREFS),
           todayCardOrder: DEFAULT_CARD_ORDER.slice(),
           homeCardOrder: DEFAULT_HOME_CARD_ORDER.slice(),
+          hiddenCards: [],
           activeProfileId: first.id,
           profiles: [first],
         };
@@ -4864,6 +5203,9 @@
               : ['meal-chat', ...parsed.homeCardOrder];
             fallback.homeCardOrder = normalizeCardOrder(rawHomeOrder, DEFAULT_HOME_CARD_ORDER);
           }
+          if (Array.isArray(parsed.hiddenCards)) {
+            fallback.hiddenCards = normalizeHiddenCards(parsed.hiddenCards);
+          }
 
           if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
             fallback.profiles = parsed.profiles.map((item, idx) =>
@@ -4895,6 +5237,9 @@
       let intakeAddDraft = { kcal: '', p: '', c: '', f: '', fiber: '', sugar: '', sodium: '', cholesterol: '' };
       let lastOffsetSign = 0;
       let isCardDragging = false;
+      let isCardEditMode = false;
+      let activeEditTab = null;
+      let fabModeResetTimer = null;
       let lastCardDragEndTime = 0;
       let isTodayProfileRevealed = false;
 
@@ -5019,6 +5364,34 @@
             btn.classList.toggle('seg-inactive', !active);
           }
           positionSegmentedIndicator(DOM.segReduceMotion, 3, REDUCE_MOTION_MODES.indexOf(ui.reduceMotion));
+        }
+
+        // Sync Refresh Rate 4-way segmented control (Auto / 60 / 90 / 120 Hz) & push to Android native bridge
+        const rawRr = ui.refreshRate;
+        const activeRr =
+          rawRr === 'auto' || rawRr === 0 || rawRr === '0'
+            ? 'auto'
+            : REFRESH_RATE_MODES.includes(Number(rawRr))
+              ? Number(rawRr)
+              : 'auto';
+        ui.refreshRate = activeRr;
+        if (DOM.refreshRateBtns) {
+          for (let i = 0; i < DOM.refreshRateBtns.length; i++) {
+            const btn = DOM.refreshRateBtns[i];
+            const active = btn.dataset.refreshRate === String(activeRr);
+            btn.classList.toggle('seg-active', active);
+            btn.classList.toggle('seg-inactive', !active);
+          }
+          positionSegmentedIndicator(DOM.segRefreshRate, 4, REFRESH_RATE_MODES.indexOf(activeRr));
+        }
+        if (window.MacNative && typeof window.MacNative.setRefreshRate === 'function') {
+          try {
+            window.MacNative.setRefreshRate(activeRr === 'auto' ? 0 : activeRr);
+          } catch (_) {}
+        }
+
+        if (ui.lockCardLayout && isCardEditMode && typeof exitCardEditMode === 'function') {
+          exitCardEditMode();
         }
 
         // Fallback Advanced Settings button when Overscroll Spring Physics is disabled
@@ -5652,6 +6025,7 @@
             clearTimeout(pagerSettleTimer);
             setProfilePopoverOpen(false);
             closeDeleteProfileSheet();
+            exitCardEditMode();
             setTodayProfileRevealed(false, true);
             resetOverscrollBounce();
             if (DOM.scroller) tabScrollTop[activeTab] = DOM.scroller.scrollTop;
@@ -6548,33 +6922,369 @@
 
 
       // =========================================================
-      // TAP-AND-HOLD CARD REORDERING (FLIP PHYSICS + EDGE SCROLL)
+      // TAP-AND-HOLD CARD REORDERING & DRAG-TO-HIDDEN ZONE (FLIP)
       // =========================================================
-      function applyStackOrder(stack, orderKey, defaultOrder) {
-        if (!stack) return;
-        const order = normalizeCardOrder(state[orderKey], defaultOrder);
-        state[orderKey] = order;
-        const frag = document.createDocumentFragment();
-        for (let i = 0; i < order.length; i++) {
-          const card = stack.querySelector(`:scope > .today-card-item[data-card-id="${order[i]}"]`);
-          if (card) frag.appendChild(card);
+      function getTabCardConfig(tabName) {
+        if (tabName === 'today') {
+          return {
+            tab: 'today',
+            panel: DOM.viewToday,
+            activeStack: DOM.homeCardsStack,
+            hiddenZone: DOM.homeHiddenZone,
+            hiddenStack: DOM.homeHiddenStack,
+            hiddenEmpty: DOM.homeHiddenEmpty,
+            orderKey: 'homeCardOrder',
+            defaultOrder: DEFAULT_HOME_CARD_ORDER,
+          };
         }
-        stack.appendChild(frag);
+        return {
+          tab: 'profile',
+          panel: DOM.viewProfile,
+          activeStack: DOM.todayCardsStack,
+          hiddenZone: DOM.todayHiddenZone,
+          hiddenStack: DOM.todayHiddenStack,
+          hiddenEmpty: DOM.todayHiddenEmpty,
+          orderKey: 'todayCardOrder',
+          defaultOrder: DEFAULT_CARD_ORDER,
+        };
+      }
+
+      function syncHiddenZoneVisibility(tabName) {
+        const cfg = getTabCardConfig(tabName);
+        if (!cfg.hiddenZone || !cfg.hiddenStack) return;
+        const hiddenCount = cfg.hiddenStack.querySelectorAll(':scope > .today-card-item').length;
+        const editingThisTab = isCardEditMode && activeEditTab === tabName;
+        cfg.hiddenZone.classList.toggle('hidden', !editingThisTab);
+        if (cfg.hiddenEmpty) {
+          cfg.hiddenEmpty.classList.toggle('hidden', hiddenCount > 0);
+        }
+      }
+
+      function renderHiddenCardsUI() {
+        const hiddenIds = normalizeHiddenCards(state.hiddenCards);
+        state.hiddenCards = hiddenIds;
+
+        syncHiddenZoneVisibility('today');
+        syncHiddenZoneVisibility('profile');
+
+        if (DOM.advHiddenCardsSection && DOM.advHiddenCardsList) {
+          if (hiddenIds.length === 0) {
+            DOM.advHiddenCardsSection.classList.add('hidden');
+            DOM.advHiddenCardsList.replaceChildren();
+          } else {
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < hiddenIds.length; i++) {
+              const id = hiddenIds[i];
+              const meta = CARD_META[id];
+              if (!meta) continue;
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.dataset.restoreCard = id;
+              btn.className = 'adv-hidden-chip tap-ios';
+              btn.setAttribute('aria-label', `Restore ${meta.label}`);
+              btn.innerHTML = `<span class="card-restore-plus" aria-hidden="true">+</span><span>${meta.label}</span>`;
+              frag.appendChild(btn);
+            }
+            DOM.advHiddenCardsList.replaceChildren(frag);
+            DOM.advHiddenCardsSection.classList.remove('hidden');
+            if (DOM.btnRestoreAllCards) {
+              DOM.btnRestoreAllCards.classList.toggle('hidden', hiddenIds.length < 2);
+            }
+          }
+        }
+      }
+
+      function syncActionFabEditState() {
+        const fab = DOM.btnAddProfile;
+        if (!fab) return;
+        clearTimeout(fabModeResetTimer);
+        if (isCardEditMode) {
+          const wasExposed = fab.classList.contains('is-exposed');
+          if (!wasExposed) {
+            // On Today tab: floating bar stays intact while Tick droplet exposes out cleanly
+            fab.classList.add('is-instant-icon');
+            fab.classList.add('is-done-mode');
+            void fab.offsetWidth;
+            fab.classList.remove('is-instant-icon');
+          } else {
+            // On Profile tab: floating bar & droplet stay intact while Plus morphs smoothly into Tick
+            fab.classList.add('is-done-mode');
+          }
+          fab.setAttribute('aria-label', 'Done editing cards');
+          fab.setAttribute('title', 'Done');
+          syncAddProfileFabProgress(1, false);
+        } else {
+          fab.setAttribute('aria-label', 'Add Person');
+          fab.setAttribute('title', 'Add Person');
+          if (activeTab === 'profile') {
+            // Smooth in-place morph from Tick back into Plus on Profile tab
+            fab.classList.remove('is-done-mode');
+            syncAddProfileFabProgress(1, false);
+          } else {
+            // On Today tab, smoothly tuck the circular Tick button away before resetting icon
+            syncAddProfileFabProgress(0, false);
+            fabModeResetTimer = setTimeout(() => {
+              if (!isCardEditMode) {
+                fab.classList.add('is-instant-icon');
+                fab.classList.remove('is-done-mode');
+                void fab.offsetWidth;
+                fab.classList.remove('is-instant-icon');
+              }
+            }, 330);
+          }
+        }
+      }
+
+      function enterCardEditMode(tabName) {
+        if (state.ui && state.ui.lockCardLayout) return;
+        const targetTab = tabName === 'profile' ? 'profile' : 'today';
+        activeEditTab = targetTab;
+        isCardEditMode = true;
+
+        const cfg = getTabCardConfig(targetTab);
+        if (cfg.activeStack) cfg.activeStack.classList.add('is-card-editing');
+        if (cfg.hiddenStack) cfg.hiddenStack.classList.add('is-card-editing');
+
+        syncHiddenZoneVisibility('today');
+        syncHiddenZoneVisibility('profile');
+        syncActionFabEditState();
+        setFloatingBarCollapsed(false);
+      }
+
+      function hideCardToZone(cardEl, tabName) {
+        if (!cardEl) return;
+        const cfg = getTabCardConfig(tabName);
+        if (!cfg.activeStack || !cfg.hiddenStack) return;
+        if (cardEl.parentElement !== cfg.activeStack) return;
+
+        const cardId = cardEl.dataset.cardId;
+        const meta = CARD_META[cardId];
+
+        const allBefore = [
+          ...Array.from(cfg.activeStack.querySelectorAll(':scope > .today-card-item')),
+          ...Array.from(cfg.hiddenStack.querySelectorAll(':scope > .today-card-item')),
+        ];
+        const beforeTops = new Map();
+        for (let i = 0; i < allBefore.length; i++) {
+          beforeTops.set(allBefore[i], allBefore[i].getBoundingClientRect().top);
+        }
+
+        cfg.hiddenStack.insertBefore(cardEl, cfg.hiddenStack.firstElementChild);
+        persistTabCardsState(tabName);
+
+        if (!resolveReduceMotion()) {
+          const allAfter = [
+            ...Array.from(cfg.activeStack.querySelectorAll(':scope > .today-card-item')),
+            ...Array.from(cfg.hiddenStack.querySelectorAll(':scope > .today-card-item')),
+          ];
+          const moved = [];
+          for (let i = 0; i < allAfter.length; i++) {
+            const el = allAfter[i];
+            const prev = beforeTops.get(el);
+            if (prev === undefined) continue;
+            el.style.transition = 'none';
+            el.style.transform = '';
+            const dy = prev - el.getBoundingClientRect().top;
+            if (Math.abs(dy) < 0.5) continue;
+            el.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+            moved.push(el);
+          }
+          if (moved.length > 0) {
+            void cfg.activeStack.offsetHeight;
+            for (let i = 0; i < moved.length; i++) {
+              moved[i].style.transition = 'transform 0.34s cubic-bezier(0.28, 1.08, 0.44, 1)';
+              moved[i].style.transform = 'translate3d(0, 0, 0)';
+            }
+            setTimeout(() => {
+              for (let i = 0; i < moved.length; i++) {
+                moved[i].style.transition = '';
+                moved[i].style.transform = '';
+              }
+            }, 360);
+          }
+        }
+
+        haptic(10);
+        showToast(`Hidden ${(meta && meta.label) || 'Card'}`);
+      }
+
+      function exitCardEditMode() {
+        if (!isCardEditMode && activeEditTab === null) return;
+        isCardEditMode = false;
+        activeEditTab = null;
+
+        ['today', 'profile'].forEach((t) => {
+          const cfg = getTabCardConfig(t);
+          if (cfg.activeStack) cfg.activeStack.classList.remove('is-card-editing', 'is-reordering');
+          if (cfg.hiddenStack) cfg.hiddenStack.classList.remove('is-card-editing', 'is-reordering');
+          if (cfg.hiddenZone) cfg.hiddenZone.classList.remove('is-drop-active');
+        });
+
+        syncHiddenZoneVisibility('today');
+        syncHiddenZoneVisibility('profile');
+        syncActionFabEditState();
+        setFloatingBarCollapsed(false);
+      }
+
+      function persistTabCardsState(tabName) {
+        const cfg = getTabCardConfig(tabName);
+        if (!cfg.activeStack || !cfg.hiddenStack) return;
+        const activeIds = Array.from(cfg.activeStack.querySelectorAll(':scope > .today-card-item')).map(
+          (el) => el.dataset.cardId
+        );
+        const hiddenIds = Array.from(cfg.hiddenStack.querySelectorAll(':scope > .today-card-item')).map(
+          (el) => el.dataset.cardId
+        );
+        state[cfg.orderKey] = normalizeCardOrder([...activeIds, ...hiddenIds], cfg.defaultOrder);
+        const otherTabHidden = normalizeHiddenCards(state.hiddenCards).filter(
+          (id) => CARD_META[id] && CARD_META[id].tab !== tabName
+        );
+        state.hiddenCards = normalizeHiddenCards([...otherTabHidden, ...hiddenIds]);
+        renderHiddenCardsUI();
+        scheduleSave(true);
+      }
+
+      function restoreCard(cardId) {
+        const meta = CARD_META[cardId];
+        if (!meta) return;
+        const cfg = getTabCardConfig(meta.tab);
+        if (!cfg.activeStack || !cfg.hiddenStack) return;
+        const card = cfg.hiddenStack.querySelector(`:scope > .today-card-item[data-card-id="${cardId}"]`);
+        if (!card) return;
+
+        const allBefore = [
+          ...Array.from(cfg.activeStack.querySelectorAll(':scope > .today-card-item')),
+          ...Array.from(cfg.hiddenStack.querySelectorAll(':scope > .today-card-item')),
+        ];
+        const beforeTops = new Map();
+        for (let i = 0; i < allBefore.length; i++) {
+          beforeTops.set(allBefore[i], allBefore[i].getBoundingClientRect().top);
+        }
+
+        cfg.activeStack.appendChild(card);
+        persistTabCardsState(meta.tab);
+
+        if (!resolveReduceMotion()) {
+          const allAfter = [
+            ...Array.from(cfg.activeStack.querySelectorAll(':scope > .today-card-item')),
+            ...Array.from(cfg.hiddenStack.querySelectorAll(':scope > .today-card-item')),
+          ];
+          const moved = [];
+          for (let i = 0; i < allAfter.length; i++) {
+            const el = allAfter[i];
+            const prev = beforeTops.get(el);
+            if (prev === undefined) continue;
+            el.style.transition = 'none';
+            el.style.transform = '';
+            const dy = prev - el.getBoundingClientRect().top;
+            if (Math.abs(dy) < 0.5) continue;
+            el.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+            moved.push(el);
+          }
+          if (moved.length > 0) {
+            void cfg.activeStack.offsetHeight;
+            for (let i = 0; i < moved.length; i++) {
+              moved[i].style.transition = 'transform 0.34s cubic-bezier(0.28, 1.08, 0.44, 1)';
+              moved[i].style.transform = 'translate3d(0, 0, 0)';
+            }
+            setTimeout(() => {
+              for (let i = 0; i < moved.length; i++) {
+                moved[i].style.transition = '';
+                moved[i].style.transform = '';
+              }
+            }, 360);
+          }
+        }
+
+        renderNow(false, true);
+        haptic(8);
+        showToast(`Restored ${meta.label}`);
+      }
+
+      function restoreAllCards() {
+        if (!state.hiddenCards || state.hiddenCards.length === 0) return;
+        state.hiddenCards = [];
+        applyCardOrder();
+        scheduleSave(true);
+        renderNow(false, true);
+        haptic(10);
+        showToast('All cards restored');
+      }
+
+      function applyTabCardsLayout(tabName) {
+        const cfg = getTabCardConfig(tabName);
+        if (!cfg.activeStack || !cfg.hiddenStack) return;
+        const order = normalizeCardOrder(state[cfg.orderKey], cfg.defaultOrder);
+        state[cfg.orderKey] = order;
+        const hiddenSet = new Set(normalizeHiddenCards(state.hiddenCards));
+
+        const cardById = new Map();
+        const existing = [
+          ...Array.from(cfg.activeStack.querySelectorAll(':scope > .today-card-item')),
+          ...Array.from(cfg.hiddenStack.querySelectorAll(':scope > .today-card-item')),
+        ];
+        for (let i = 0; i < existing.length; i++) {
+          const el = existing[i];
+          el.classList.remove('hidden', 'is-card-settling', 'is-card-dragging', 'is-card-pressing', 'is-card-restoring');
+          el.style.transform = '';
+          el.style.transition = '';
+          el.style.opacity = '';
+          const id = el.dataset.cardId;
+          if (id && !el.querySelector(':scope > .card-hide-btn')) {
+            const meta = CARD_META[id];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'card-hide-btn';
+            btn.dataset.hideCard = id;
+            btn.setAttribute('aria-label', `Hide ${(meta && meta.label) || 'card'}`);
+            btn.innerHTML = '<span class="card-hide-minus" aria-hidden="true"></span>';
+            el.appendChild(btn);
+          }
+          cardById.set(id, el);
+        }
+
+        const activeFrag = document.createDocumentFragment();
+        const hiddenFrag = document.createDocumentFragment();
+        const tabHiddenOrdered = normalizeHiddenCards(state.hiddenCards).filter(
+          (id) => CARD_META[id] && CARD_META[id].tab === tabName
+        );
+
+        for (let i = 0; i < order.length; i++) {
+          const id = order[i];
+          const el = cardById.get(id);
+          if (!el) continue;
+          if (!hiddenSet.has(id)) activeFrag.appendChild(el);
+        }
+        for (let i = 0; i < tabHiddenOrdered.length; i++) {
+          const el = cardById.get(tabHiddenOrdered[i]);
+          if (el) hiddenFrag.appendChild(el);
+        }
+
+        cfg.activeStack.appendChild(activeFrag);
+        cfg.hiddenStack.appendChild(hiddenFrag);
       }
 
       function applyCardOrder() {
-        applyStackOrder(DOM.todayCardsStack, 'todayCardOrder', DEFAULT_CARD_ORDER);
-        applyStackOrder(DOM.homeCardsStack, 'homeCardOrder', DEFAULT_HOME_CARD_ORDER);
+        applyTabCardsLayout('today');
+        applyTabCardsLayout('profile');
+        renderHiddenCardsUI();
       }
 
       let cardDragTouchGuardBound = false;
 
-      function bindCardStackReordering(stack, orderKey, defaultOrder) {
+      function bindCardStackReordering(tabName) {
+        const cfg = getTabCardConfig(tabName);
         const scroller = DOM.scroller;
-        if (!stack || !scroller || stack.dataset.reorderBound === 'true') return;
-        stack.dataset.reorderBound = 'true';
+        const panel = cfg.panel;
+        const activeStack = cfg.activeStack;
+        const hiddenZone = cfg.hiddenZone;
+        const hiddenStack = cfg.hiddenStack;
+        const hiddenEmpty = cfg.hiddenEmpty;
+        if (!panel || !activeStack || !hiddenZone || !hiddenStack || !scroller || panel.dataset.reorderBound === 'true') return;
+        panel.dataset.reorderBound = 'true';
 
         const HOLD_DELAY_MS = 340;
+        const EDIT_HOLD_DELAY_MS = 120;
         const PRESS_FEEDBACK_MS = 110;
         const MOVE_CANCEL_PX = 14;
         const EDGE_TOP_ZONE = 76;
@@ -6584,6 +7294,7 @@
         let pointerId = null;
         let candidateCard = null;
         let draggedCard = null;
+        let dragStartedInHidden = false;
         let pressTimer = null;
         let holdTimer = null;
         let startX = 0;
@@ -6592,10 +7303,10 @@
         let dragStartClientY = 0;
         let dragStartScrollTop = 0;
         let accumulatedDomShiftY = 0;
+        let currentVisualOffsetY = 0;
         let orderChanged = false;
         let dragLoopRaf = null;
         let settleTimer = null;
-        let navWasCollapsed = false;
 
         const isInteractiveTarget = (target) => {
           if (!target || typeof target.closest !== 'function') return true;
@@ -6603,6 +7314,11 @@
             target.closest('input, button, label, select, textarea, a, .ios-segmented, .intake-tile, #intake-kcal-scrub, #adv-collapse-grabber, #log-week-collapse-grabber, #meal-chat-thread')
           );
         };
+
+        const getAllCards = () => [
+          ...Array.from(activeStack.querySelectorAll(':scope > .today-card-item')),
+          ...Array.from(hiddenStack.querySelectorAll(':scope > .today-card-item')),
+        ];
 
         const clearHoldTimers = () => {
           clearTimeout(pressTimer);
@@ -6616,81 +7332,122 @@
 
         const rubberBandClamp = (val, minVal, maxVal) => rubberBandRange(val, minVal, maxVal, 0.25, 0.015);
 
-        const flipSwap = (cardEl, targetEl, insertAfter) => {
-          const cards = Array.from(stack.querySelectorAll(':scope > .today-card-item'));
+        const commitDomRelocation = (cardEl, performMove) => {
+          const allCards = getAllCards();
           const beforeTops = new Map();
-          for (let i = 0; i < cards.length; i++) {
-            beforeTops.set(cards[i], cards[i].offsetTop);
-          }
-          const beforeDraggedTop = cardEl.offsetTop;
-
-          if (insertAfter) {
-            stack.insertBefore(cardEl, targetEl.nextElementSibling);
-          } else {
-            stack.insertBefore(cardEl, targetEl);
+          for (let i = 0; i < allCards.length; i++) {
+            const el = allCards[i];
+            if (el === cardEl) continue;
+            beforeTops.set(el, el.getBoundingClientRect().top);
           }
 
-          const afterDraggedTop = cardEl.offsetTop;
-          accumulatedDomShiftY += afterDraggedTop - beforeDraggedTop;
+          const beforeLayoutTop = cardEl.getBoundingClientRect().top - currentVisualOffsetY;
+
+          performMove();
+          syncHiddenZoneVisibility(tabName);
+
+          const afterLayoutTop = cardEl.getBoundingClientRect().top - currentVisualOffsetY;
+          const domShift = afterLayoutTop - beforeLayoutTop;
+          accumulatedDomShiftY += domShift;
+          currentVisualOffsetY -= domShift;
+          cardEl.style.transform = `translate3d(0, ${currentVisualOffsetY.toFixed(2)}px, 0)`;
           orderChanged = true;
 
-          // FLIP animate all shifted sibling cards
+          // Interruptible FLIP animation for every shifted sibling across both Active & Hidden stacks
           const movedSiblings = [];
-          for (let i = 0; i < cards.length; i++) {
-            const sib = cards[i];
+          for (let i = 0; i < allCards.length; i++) {
+            const sib = allCards[i];
             if (sib === cardEl) continue;
-            const deltaY = beforeTops.get(sib) - sib.offsetTop;
-            if (Math.abs(deltaY) < 0.5) continue;
+            const prevTop = beforeTops.get(sib);
+            if (prevTop === undefined) continue;
             sib.style.transition = 'none';
-            sib.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+            sib.style.transform = '';
+            const deltaY = prevTop - sib.getBoundingClientRect().top;
+            if (Math.abs(deltaY) < 0.5) continue;
+            sib.style.transform = `translate3d(0, ${deltaY.toFixed(1)}px, 0)`;
             movedSiblings.push(sib);
           }
 
-          if (movedSiblings.length > 0) {
-            void stack.offsetHeight;
+          if (movedSiblings.length > 0 && !resolveReduceMotion()) {
+            void panel.offsetHeight;
             for (let i = 0; i < movedSiblings.length; i++) {
               const sib = movedSiblings[i];
               sib.style.transition = 'transform 0.3s cubic-bezier(0.28, 1.12, 0.48, 1)';
               sib.style.transform = 'translate3d(0, 0, 0)';
             }
+          } else {
+            for (let i = 0; i < movedSiblings.length; i++) {
+              movedSiblings[i].style.transform = '';
+              movedSiblings[i].style.transition = '';
+            }
           }
-
-          haptic(10);
         };
 
         const updateDraggedLayout = () => {
           if (!isCardDragging || !draggedCard) return;
 
-          // Check up to 4 swaps if user flicks quickly across multiple cards
+          const hzHeader = hiddenZone.querySelector('.hidden-zone-header');
+
           for (let step = 0; step < 4; step++) {
             const rawOffsetY =
               (lastClientY - dragStartClientY) +
               (scroller.scrollTop - dragStartScrollTop) -
               accumulatedDomShiftY;
-            const cardTop = draggedCard.offsetTop;
+
+            const layoutRect = draggedCard.getBoundingClientRect();
+            const naturalTop = layoutRect.top - currentVisualOffsetY;
             const cardH = draggedCard.offsetHeight;
-            const visualTop = cardTop + rawOffsetY;
+            const visualTop = naturalTop + rawOffsetY;
             const visualBottom = visualTop + cardH;
 
+            const inHidden = draggedCard.parentElement === hiddenStack;
             const prev = draggedCard.previousElementSibling;
             const next = draggedCard.nextElementSibling;
 
-            if (
-              prev &&
-              prev.classList.contains('today-card-item') &&
-              visualTop < prev.offsetTop + prev.offsetHeight / 2
-            ) {
-              flipSwap(draggedCard, prev, false);
-              continue;
+            if (prev && prev.classList.contains('today-card-item')) {
+              const prevRect = prev.getBoundingClientRect();
+              if (visualTop < prevRect.top + prevRect.height / 2) {
+                commitDomRelocation(draggedCard, () => {
+                  draggedCard.parentElement.insertBefore(draggedCard, prev);
+                });
+                haptic(10);
+                continue;
+              }
             }
 
-            if (
-              next &&
-              next.classList.contains('today-card-item') &&
-              visualBottom > next.offsetTop + next.offsetHeight / 2
-            ) {
-              flipSwap(draggedCard, next, true);
-              continue;
+            if (next && next.classList.contains('today-card-item')) {
+              const nextRect = next.getBoundingClientRect();
+              if (visualBottom > nextRect.top + nextRect.height / 2) {
+                commitDomRelocation(draggedCard, () => {
+                  draggedCard.parentElement.insertBefore(draggedCard, next.nextElementSibling);
+                });
+                haptic(10);
+                continue;
+              }
+            }
+
+            // Cross boundary between Active stack and Dedicated Hidden section
+            if (hzHeader && !hiddenZone.classList.contains('hidden')) {
+              const hdrRect = hzHeader.getBoundingClientRect();
+              const boundaryY = hdrRect.top + hdrRect.height / 2;
+
+              if (!inHidden && !next && visualBottom > boundaryY + 24) {
+                commitDomRelocation(draggedCard, () => {
+                  hiddenStack.insertBefore(draggedCard, hiddenStack.firstElementChild);
+                });
+                hiddenZone.classList.add('is-drop-active');
+                haptic(14);
+                break;
+              }
+
+              if (inHidden && !prev && visualTop < boundaryY - 14) {
+                commitDomRelocation(draggedCard, () => {
+                  activeStack.appendChild(draggedCard);
+                });
+                hiddenZone.classList.remove('is-drop-active');
+                haptic(14);
+                break;
+              }
             }
             break;
           }
@@ -6699,10 +7456,15 @@
             (lastClientY - dragStartClientY) +
             (scroller.scrollTop - dragStartScrollTop) -
             accumulatedDomShiftY;
-          const minOffset = -draggedCard.offsetTop - 16;
-          const maxOffset = stack.offsetHeight - (draggedCard.offsetTop + draggedCard.offsetHeight) + 16;
-          const visualOffsetY = rubberBandClamp(finalRawOffsetY, minOffset, maxOffset);
-          draggedCard.style.transform = `translate3d(0, ${visualOffsetY.toFixed(2)}px, 0)`;
+          const panelRect = panel.getBoundingClientRect();
+          const cardNaturalTop = draggedCard.getBoundingClientRect().top - currentVisualOffsetY;
+          const minOffset = (panelRect.top - cardNaturalTop) - 20;
+          const maxOffset = (panelRect.bottom - (cardNaturalTop + draggedCard.offsetHeight)) + 48;
+          currentVisualOffsetY = rubberBandClamp(finalRawOffsetY, minOffset, maxOffset);
+          draggedCard.style.transform = `translate3d(0, ${currentVisualOffsetY.toFixed(2)}px, 0)`;
+
+          const isInHiddenNow = draggedCard.parentElement === hiddenStack;
+          hiddenZone.classList.toggle('is-drop-active', isInHiddenNow);
         };
 
         const runDragFrame = () => {
@@ -6742,6 +7504,7 @@
           resetOverscrollBounce();
 
           draggedCard = candidateCard;
+          dragStartedInHidden = draggedCard.parentElement === hiddenStack;
           draggedCard.classList.remove('is-card-pressing');
           draggedCard.classList.add('is-card-dragging');
           draggedCard.style.transition = 'none';
@@ -6752,17 +7515,19 @@
           dragStartClientY = lastClientY;
           dragStartScrollTop = scroller.scrollTop;
           accumulatedDomShiftY = 0;
+          currentVisualOffsetY = 0;
 
-          stack.classList.add('is-reordering');
+          enterCardEditMode(tabName);
+          activeStack.classList.add('is-reordering');
+          hiddenStack.classList.add('is-reordering');
           document.body.classList.add('is-card-reordering');
+          hiddenZone.classList.toggle('is-drop-active', dragStartedInHidden);
 
-          if (DOM.floatingNav) {
-            navWasCollapsed = DOM.floatingNav.classList.contains('nav-collapsed');
-            setFloatingBarCollapsed(true);
-          }
+          // Keep floating bar intact on screen when entering edit mode & dragging
+          setFloatingBarCollapsed(false);
 
           try {
-            stack.setPointerCapture(pointerId);
+            panel.setPointerCapture(pointerId);
           } catch (_) {}
 
           haptic(16);
@@ -6786,6 +7551,9 @@
 
           const settlingCard = draggedCard;
           const didChangeOrder = orderChanged;
+          const endedInHidden = settlingCard.parentElement === hiddenStack;
+          const changedHiddenState = endedInHidden !== dragStartedInHidden;
+          const cardLabel = (CARD_META[settlingCard.dataset.cardId] && CARD_META[settlingCard.dataset.cardId].label) || 'Card';
 
           isCardDragging = false;
           lastCardDragEndTime = performance.now();
@@ -6793,18 +7561,21 @@
           candidateCard = null;
           draggedCard = null;
           orderChanged = false;
+          currentVisualOffsetY = 0;
 
           try {
-            if (activePid !== null && stack.hasPointerCapture && stack.hasPointerCapture(activePid)) {
-              stack.releasePointerCapture(activePid);
+            if (activePid !== null && panel.hasPointerCapture && panel.hasPointerCapture(activePid)) {
+              panel.releasePointerCapture(activePid);
             }
           } catch (_) {}
 
-          stack.classList.remove('is-reordering');
+          activeStack.classList.remove('is-reordering');
+          hiddenStack.classList.remove('is-reordering');
+          hiddenZone.classList.remove('is-drop-active');
           document.body.classList.remove('is-card-reordering');
-          if (DOM.floatingNav && !navWasCollapsed) {
-            setFloatingBarCollapsed(false);
-          }
+
+          // Bring back floating bar + circular Done tick button immediately on release
+          setFloatingBarCollapsed(false);
 
           // Smooth spring drop into the final slot
           settlingCard.classList.remove('is-card-dragging');
@@ -6812,18 +7583,17 @@
           settlingCard.style.transition = '';
           settlingCard.style.transform = 'translate3d(0, 0, 0)';
 
-          if (didChangeOrder) {
-            const newOrder = Array.from(stack.querySelectorAll(':scope > .today-card-item')).map(
-              (el) => el.dataset.cardId
-            );
-            state[orderKey] = normalizeCardOrder(newOrder, defaultOrder);
-            scheduleSave(true);
+          if (didChangeOrder || changedHiddenState) {
+            persistTabCardsState(tabName);
             haptic(8);
+            if (changedHiddenState) {
+              showToast(endedInHidden ? `Hidden ${cardLabel}` : `Restored ${cardLabel}`);
+            }
           }
 
           clearTimeout(settleTimer);
           settleTimer = setTimeout(() => {
-            const allCards = stack.querySelectorAll(':scope > .today-card-item');
+            const allCards = getAllCards();
             for (let i = 0; i < allCards.length; i++) {
               allCards[i].classList.remove('is-card-settling', 'is-card-dragging', 'is-card-pressing');
               allCards[i].style.transform = '';
@@ -6844,8 +7614,19 @@
           );
         }
 
+        // Tap top-right iOS minus badge in Edit Mode to transfer card directly to Hidden section
+        panel.addEventListener('click', (e) => {
+          const hideBtn = e.target.closest('.card-hide-btn');
+          if (!hideBtn || !isCardEditMode || isCardDragging) return;
+          const cardEl = hideBtn.closest('.today-card-item');
+          if (!cardEl || cardEl.parentElement !== activeStack) return;
+          e.preventDefault();
+          e.stopPropagation();
+          hideCardToZone(cardEl, tabName);
+        });
+
         // Prevent unwanted long-press context menu while holding/dragging a card
-        stack.addEventListener('contextmenu', (e) => {
+        panel.addEventListener('contextmenu', (e) => {
           if (holdTimer !== null || isCardDragging) {
             e.preventDefault();
           }
@@ -6864,17 +7645,16 @@
           { passive: true }
         );
 
-        stack.addEventListener('pointerdown', (e) => {
+        panel.addEventListener('pointerdown', (e) => {
           if ((state.ui && state.ui.lockCardLayout) || isCardDragging || !e.isPrimary) return;
           if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
           if (isInteractiveTarget(e.target)) return;
 
           const card = e.target.closest('.today-card-item');
-          if (!card || card.parentElement !== stack) return;
+          if (!card || (card.parentElement !== activeStack && card.parentElement !== hiddenStack)) return;
 
           clearTimeout(settleTimer);
-          // Clean any residual transition on cards before starting new press
-          const allCards = stack.querySelectorAll(':scope > .today-card-item');
+          const allCards = getAllCards();
           for (let i = 0; i < allCards.length; i++) {
             allCards[i].classList.remove('is-card-settling');
             allCards[i].style.transform = '';
@@ -6887,16 +7667,18 @@
           startY = e.clientY;
           lastClientY = e.clientY;
 
+          const delay = isCardEditMode && activeEditTab === tabName ? EDIT_HOLD_DELAY_MS : HOLD_DELAY_MS;
+
           pressTimer = setTimeout(() => {
             if (candidateCard && !isCardDragging) {
               candidateCard.classList.add('is-card-pressing');
             }
-          }, PRESS_FEEDBACK_MS);
+          }, Math.min(PRESS_FEEDBACK_MS, delay - 20));
 
-          holdTimer = setTimeout(beginCardDrag, HOLD_DELAY_MS);
+          holdTimer = setTimeout(beginCardDrag, delay);
         });
 
-        stack.addEventListener('pointermove', (e) => {
+        panel.addEventListener('pointermove', (e) => {
           if (pointerId === null || e.pointerId !== pointerId) return;
           lastClientY = e.clientY;
 
@@ -6910,12 +7692,12 @@
           }
         });
 
-        stack.addEventListener('pointerup', (e) => {
+        panel.addEventListener('pointerup', (e) => {
           if (pointerId === null || e.pointerId !== pointerId) return;
           finishCardDrag(e);
         });
 
-        stack.addEventListener('pointercancel', (e) => {
+        panel.addEventListener('pointercancel', (e) => {
           if (pointerId === null || e.pointerId !== pointerId) return;
           finishCardDrag(e);
         });
@@ -8651,7 +9433,8 @@
       }
 
       function setFloatingBarCollapsed(collapsed) {
-        const isCollapsed = Boolean(collapsed) && !(state.ui && state.ui.keepTabBarVisible && !isCardDragging);
+        const keepVisible = isCardEditMode || isCardDragging || Boolean(state.ui && state.ui.keepTabBarVisible);
+        const isCollapsed = Boolean(collapsed) && !keepVisible;
         if (DOM.floatingNav) DOM.floatingNav.classList.toggle('nav-collapsed', isCollapsed);
         if (DOM.btnAddProfile) DOM.btnAddProfile.classList.toggle('nav-collapsed', isCollapsed);
       }
@@ -8677,6 +9460,7 @@
         setProfilePopoverOpen(false);
         closeDeleteProfileSheet();
         closeAdvSettingsSheet();
+        exitCardEditMode();
         setTodayProfileRevealed(false, true);
         resetOverscrollBounce();
 
@@ -8697,6 +9481,10 @@
             tabName === 'profile' ? 'translate3d(100%, 0, 0)' : 'translate3d(0%, 0, 0)';
         }
 
+        if (tabName === 'profile' && DOM.btnAddProfile) {
+          clearTimeout(fabModeResetTimer);
+          DOM.btnAddProfile.classList.remove('is-done-mode');
+        }
         if (!fromScrub) {
           syncAddProfileFabProgress(tabName === 'profile' ? 1 : 0, false);
         }
@@ -8984,7 +9772,8 @@
 
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
-            if (isMealChatOpen) setMealChatPageOpen(false);
+            if (isCardEditMode) exitCardEditMode();
+            else if (isMealChatOpen) setMealChatPageOpen(false);
             else if (isAdvSettingsOpen) closeAdvSettingsSheet();
             else if (isAddSheetOpen) closeAddProfileSheet();
             else if (isResetSheetOpen) closeResetDefaultsSheet();
@@ -9189,19 +9978,137 @@
           });
         }
 
-        const stepWeight = (delta) => {
-          const current = getCurrentPerson();
-          current.weightKg = Math.max(
-            30,
-            Math.min(300, Math.round((current.weightKg + delta) * 10) / 10)
-          );
-          scheduleSave();
-          renderNutrition(true);
-          haptic(6);
+        // Touch-and-Hold Continuous Repeat Helper (Smooth Progressive Acceleration, Zero Double-Tap)
+        const bindHoldRepeat = (btn, onStep, opts = {}) => {
+          if (!btn || btn.dataset.holdRepeatBound === 'true') return;
+          btn.dataset.holdRepeatBound = 'true';
+
+          const HOLD_DELAY_MS = opts.holdDelayMs || 320;
+          const MOVE_CANCEL_PX = 14;
+          let activePid = null;
+          let startX = 0;
+          let startY = 0;
+          let holdTimer = null;
+          let repeatTimer = null;
+          let didRepeat = false;
+          let stepCount = 0;
+          let suppressClickUntil = 0;
+
+          const stopRepeat = (fromRelease = false) => {
+            const wasRepeating = didRepeat;
+            clearTimeout(holdTimer);
+            clearTimeout(repeatTimer);
+            holdTimer = null;
+            repeatTimer = null;
+            activePid = null;
+            didRepeat = false;
+            stepCount = 0;
+            if (wasRepeating) {
+              suppressClickUntil = performance.now() + 360;
+              if (typeof opts.onHoldEnd === 'function') opts.onHoldEnd();
+              if (fromRelease) scheduleSave(true);
+            }
+          };
+
+          const runRepeatStep = () => {
+            if (activePid === null || btn.disabled) {
+              stopRepeat(true);
+              return;
+            }
+            const progressed = onStep(true, stepCount);
+            if (progressed === false) {
+              haptic(8);
+              stopRepeat(true);
+              return;
+            }
+            stepCount++;
+            if (stepCount <= 10 || stepCount % 2 === 0) haptic(4);
+            const nextDelay = stepCount < 5 ? 110 : stepCount < 14 ? 72 : 44;
+            repeatTimer = setTimeout(runRepeatStep, nextDelay);
+          };
+
+          btn.addEventListener('contextmenu', (e) => {
+            if (activePid !== null || didRepeat) e.preventDefault();
+          });
+
+          btn.addEventListener('pointerdown', (e) => {
+            if (btn.disabled || !e.isPrimary) return;
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            stopRepeat(false);
+            activePid = e.pointerId;
+            startX = e.clientX;
+            startY = e.clientY;
+            didRepeat = false;
+            stepCount = 0;
+
+            holdTimer = setTimeout(() => {
+              holdTimer = null;
+              if (activePid === null || btn.disabled) return;
+              didRepeat = true;
+              if (typeof opts.onHoldStart === 'function') opts.onHoldStart();
+              runRepeatStep();
+            }, HOLD_DELAY_MS);
+          });
+
+          btn.addEventListener('pointermove', (e) => {
+            if (activePid === null || e.pointerId !== activePid) return;
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) > MOVE_CANCEL_PX) {
+              stopRepeat(true);
+            }
+          });
+
+          const onEnd = (e) => {
+            if (activePid === null || (e && e.pointerId !== activePid)) return;
+            stopRepeat(true);
+          };
+
+          btn.addEventListener('pointerup', onEnd);
+          btn.addEventListener('pointercancel', onEnd);
+          window.addEventListener('blur', () => {
+            if (activePid !== null) stopRepeat(true);
+          });
+
+          btn.addEventListener('click', (e) => {
+            if (performance.now() < suppressClickUntil) {
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
+            if (btn.disabled) return;
+            const progressed = onStep(false, 0);
+            if (progressed !== false) haptic(6);
+            scheduleSave();
+          });
         };
 
-        if (DOM.btnWeightMinus) DOM.btnWeightMinus.addEventListener('click', () => stepWeight(-0.1));
-        if (DOM.btnWeightPlus) DOM.btnWeightPlus.addEventListener('click', () => stepWeight(0.1));
+        const stepWeight = (delta, isHolding = false) => {
+          const current = getCurrentPerson();
+          const prev = current.weightKg;
+          const next = Math.max(
+            30,
+            Math.min(300, Math.round((prev + delta) * 10) / 10)
+          );
+          if (next === prev) return false;
+          current.weightKg = next;
+          if (isHolding) {
+            scheduleSave();
+            scheduleRender(false, false);
+          } else {
+            renderNutrition(true);
+          }
+          return true;
+        };
+
+        if (DOM.btnWeightMinus) {
+          bindHoldRepeat(DOM.btnWeightMinus, (isHolding) => stepWeight(-0.1, isHolding), {
+            onHoldEnd: () => renderNutrition(false),
+          });
+        }
+        if (DOM.btnWeightPlus) {
+          bindHoldRepeat(DOM.btnWeightPlus, (isHolding) => stepWeight(0.1, isHolding), {
+            onHoldEnd: () => renderNutrition(false),
+          });
+        }
 
         // Unlock All Macros
         if (DOM.btnUnlockAll) {
@@ -9275,14 +10182,34 @@
         });
 
         DOM.macroStepBtns.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const key = btn.dataset.macroStep;
-            const delta = parseInt(btn.dataset.delta, 10) || 0;
-            updateMacroPercentage(key, getCurrentPerson().macros[key] + delta);
-            scheduleSave();
-            renderNutrition(true);
-            haptic(6);
-          });
+          const key = btn.dataset.macroStep;
+          const delta = parseInt(btn.dataset.delta, 10) || 0;
+          bindHoldRepeat(
+            btn,
+            (isHolding) => {
+              const current = getCurrentPerson();
+              if (current.macros.locked[key]) return false;
+              const prev = current.macros[key];
+              updateMacroPercentage(key, prev + delta);
+              if (current.macros[key] === prev) return false;
+              if (isHolding) {
+                scheduleSave();
+                scheduleRender(false, false);
+              } else {
+                renderNutrition(true);
+              }
+              return true;
+            },
+            {
+              onHoldStart: () => {
+                if (DOM.macroSplitBar) DOM.macroSplitBar.classList.add('split-bar-live');
+              },
+              onHoldEnd: () => {
+                if (DOM.macroSplitBar) DOM.macroSplitBar.classList.remove('split-bar-live');
+                renderNutrition(false);
+              },
+            }
+          );
         });
 
         DOM.lockMacroBtns.forEach((btn) => {
@@ -9311,7 +10238,14 @@
       function bindProfileSheetEvents() {
         // Multi-Profile Add Biometric Popup Sheet (on Tap Floating Plus)
         if (DOM.btnAddProfile) {
-          DOM.btnAddProfile.addEventListener('click', () => openAddProfileSheet(null));
+          DOM.btnAddProfile.addEventListener('click', () => {
+            if (isCardEditMode) {
+              exitCardEditMode();
+              haptic(8);
+              return;
+            }
+            openAddProfileSheet(null);
+          });
         }
         if (DOM.btnDeleteEditingProfile) {
           DOM.btnDeleteEditingProfile.addEventListener('click', () => {
@@ -9536,6 +10470,11 @@
                       : ['meal-chat', ...imported.homeCardOrder];
                     state.homeCardOrder = normalizeCardOrder(rawImpHome, DEFAULT_HOME_CARD_ORDER);
                   }
+                  if (Array.isArray(imported.hiddenCards)) {
+                    state.hiddenCards = normalizeHiddenCards(imported.hiddenCards);
+                  } else {
+                    state.hiddenCards = [];
+                  }
                 } else if (imported && (imported.profile || imported.weightKg)) {
                   const single = normalizePersonProfile(imported, 'person_1', 'Person 1', 0);
                   state.profiles = [single];
@@ -9570,31 +10509,24 @@
           });
         }
 
-        [
-          [DOM.todayCardsStack, 'todayCardOrder', DEFAULT_CARD_ORDER],
-          [DOM.homeCardsStack, 'homeCardOrder', DEFAULT_HOME_CARD_ORDER],
-        ].forEach(([stackEl, orderKey, defaultOrder]) => {
-          if (!stackEl) return;
-          stackEl.addEventListener('keydown', (e) => {
+        ['today', 'profile'].forEach((tabName) => {
+          const cfg = getTabCardConfig(tabName);
+          if (!cfg.panel) return;
+          cfg.panel.addEventListener('keydown', (e) => {
             if ((state.ui && state.ui.lockCardLayout) || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
             const card = e.target.closest('.today-card-item');
-            if (!card || card.parentElement !== stackEl) return;
+            if (!card || (card.parentElement !== cfg.activeStack && card.parentElement !== cfg.hiddenStack)) return;
+            const parent = card.parentElement;
             e.preventDefault();
             if (e.key === 'ArrowUp' && card.previousElementSibling) {
-              stackEl.insertBefore(card, card.previousElementSibling);
+              parent.insertBefore(card, card.previousElementSibling);
             } else if (e.key === 'ArrowDown' && card.nextElementSibling) {
-              stackEl.insertBefore(card.nextElementSibling, card);
+              parent.insertBefore(card.nextElementSibling, card);
             } else {
               return;
             }
             card.focus();
-            state[orderKey] = normalizeCardOrder(
-              Array.from(stackEl.querySelectorAll(':scope > .today-card-item')).map(
-                (el) => el.dataset.cardId
-              ),
-              defaultOrder
-            );
-            scheduleSave(true);
+            persistTabCardsState(tabName);
             haptic(8);
           });
         });
@@ -9963,6 +10895,37 @@
               showToast(`Motion: ${motionLabel}`);
             });
           });
+        }
+
+        // Refresh Rate 4-Way Segmented Control (Auto / 60 Hz / 90 Hz / 120 Hz)
+        if (DOM.refreshRateBtns) {
+          DOM.refreshRateBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const raw = btn.dataset.refreshRate;
+              const nextRr = raw === 'auto' ? 'auto' : parseInt(raw, 10);
+              if (!REFRESH_RATE_MODES.includes(nextRr)) return;
+              if (!state.ui) state.ui = Object.assign({}, DEFAULT_UI_PREFS);
+              if (state.ui.refreshRate === nextRr) return;
+              state.ui.refreshRate = nextRr;
+              applyUiPreferences();
+              scheduleSave(true);
+              haptic(8);
+              showToast(nextRr === 'auto' ? 'Refresh Rate: Auto' : `Refresh Rate: ${nextRr} Hz`);
+            });
+          });
+        }
+
+        // Restore Hidden Card Chips inside Settings -> Layout
+        if (DOM.advHiddenCardsList) {
+          DOM.advHiddenCardsList.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-restore-card]');
+            if (!btn) return;
+            const id = btn.dataset.restoreCard;
+            if (id) restoreCard(id);
+          });
+        }
+        if (DOM.btnRestoreAllCards) {
+          DOM.btnRestoreAllCards.addEventListener('click', () => restoreAllCards());
         }
 
         if (DOM.btnIntakeClear) {
@@ -14688,8 +15651,44 @@
         bindVerticalScrubbing(DOM.popover);
         bindProfilePillPullDown();
         bindOverscrollBounce();
-        bindCardStackReordering(DOM.todayCardsStack, 'todayCardOrder', DEFAULT_CARD_ORDER);
-        bindCardStackReordering(DOM.homeCardsStack, 'homeCardOrder', DEFAULT_HOME_CARD_ORDER);
+        bindCardStackReordering('profile');
+        bindCardStackReordering('today');
+        if (DOM.scroller && DOM.scroller.dataset.emptyHoldBound !== 'true') {
+          DOM.scroller.dataset.emptyHoldBound = 'true';
+          let emptyHoldTimer = null;
+          let emptyPid = null;
+          let emptyStartX = 0;
+          let emptyStartY = 0;
+          const cancelEmptyHold = () => {
+            clearTimeout(emptyHoldTimer);
+            emptyHoldTimer = null;
+            emptyPid = null;
+          };
+          DOM.scroller.addEventListener('pointerdown', (e) => {
+            if ((state.ui && state.ui.lockCardLayout) || isCardEditMode || isCardDragging || !e.isPrimary) return;
+            if (e.target && typeof e.target.closest === 'function' && e.target.closest('.today-card-item, button, input, a')) return;
+            const cfg = getTabCardConfig(activeTab);
+            if (!cfg.activeStack || !cfg.hiddenStack) return;
+            const activeCount = cfg.activeStack.querySelectorAll(':scope > .today-card-item').length;
+            const hiddenCount = cfg.hiddenStack.querySelectorAll(':scope > .today-card-item').length;
+            if (activeCount > 0 || hiddenCount === 0) return;
+            emptyPid = e.pointerId;
+            emptyStartX = e.clientX;
+            emptyStartY = e.clientY;
+            emptyHoldTimer = setTimeout(() => {
+              emptyHoldTimer = null;
+              emptyPid = null;
+              enterCardEditMode(activeTab);
+              haptic(14);
+            }, 340);
+          });
+          DOM.scroller.addEventListener('pointermove', (e) => {
+            if (emptyPid === null || e.pointerId !== emptyPid) return;
+            if (Math.hypot(e.clientX - emptyStartX, e.clientY - emptyStartY) > 14) cancelEmptyHold();
+          });
+          DOM.scroller.addEventListener('pointerup', cancelEmptyHold);
+          DOM.scroller.addEventListener('pointercancel', cancelEmptyHold);
+        }
         bindPageSwipeTabSwitch();
         bindAddSheetVerticalScrub();
         bindAddMetricScrollScrubbing();
@@ -14747,6 +15746,7 @@
         const rubberBandX = (dist, maxStretch = 56) => rubberBandMag(dist, 0.34, maxStretch);
 
         const prepareSideBySideDrag = () => {
+          exitCardEditMode();
           clearTimeout(pagerSettleTimer);
           const curScroll = scroller.scrollTop;
           tabScrollTop[activeTab] = curScroll;
@@ -14964,6 +15964,7 @@
       // NATIVE ANDROID BRIDGE HOOKS (BACK GESTURE, TOAST, THEME)
       // =========================================================
       window.__macHandleBack = function () {
+        if (isCardEditMode) { exitCardEditMode(); return true; }
         if (isMealChatOpen) { setMealChatPageOpen(false); return true; }
         if (isAdvSettingsOpen) { closeAdvSettingsSheet(); return true; }
         if (isAddSheetOpen) { closeAddProfileSheet(); return true; }
