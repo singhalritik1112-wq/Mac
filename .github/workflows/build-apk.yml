@@ -119,30 +119,11 @@ jobs:
               rnd.save(f'{d}/ic_launcher_round.png', optimize=True)
           print("Generated all adaptive, round, and legacy icons successfully.")
 
-          # Optimize APK assets/index.html for fastest cold-start WebView parse:
-          # 1) Strip unused base64 PWA icon tag(s) (~110KB)
-          # 2) Safely minify <style> CSS and strip HTML comments/indentation in <body>
-          #    while keeping <script> blocks byte-for-byte untouched
+          # Trim ~110KB of unused base64 PWA icon tag(s) from APK assets/index.html cleanly
           asset_path = 'android/app/src/main/assets/index.html'
           asset_html = open(asset_path, 'r', encoding='utf-8').read()
           asset_html = re.sub(r'\s*<link id="apple-touch-icon"[^>]*/>', '', asset_html, count=1)
           asset_html = re.sub(r'\s*<meta id="mac-native-icon"[^>]*/>', '', asset_html, count=1)
-
-          def minify_style(match):
-              css = re.sub(r'/\*[\s\S]*?\*/', '', match.group(1))
-              css = re.sub(r'\s*\n\s*', '', css)
-              css = re.sub(r'\s*([{}:;,])\s*', r'\1', css)
-              css = css.replace(';}', '}')
-              return '<style>' + css + '</style>'
-
-          asset_html = re.sub(r'<style>([\s\S]*?)</style>', minify_style, asset_html, count=1)
-          body_idx = asset_html.index('<body')
-          script_idx = asset_html.index('<script>\n    (() => {')
-          body_markup = asset_html[body_idx:script_idx]
-          body_markup = re.sub(r'<!--[\s\S]*?-->', '', body_markup)
-          body_markup = re.sub(r'\n\s+', '\n', body_markup)
-          asset_html = asset_html[:body_idx] + body_markup + asset_html[script_idx:]
-
           open(asset_path, 'w', encoding='utf-8').write(asset_html)
           print(f"Optimized APK assets/index.html to {len(asset_html.encode('utf-8')):,} bytes.")
           PY
@@ -174,7 +155,6 @@ jobs:
           org.gradle.caching=true
           android.useAndroidX=true
           android.nonTransitiveRClass=true
-          android.enableR8.fullMode=true
           EOF
 
           cat <<'EOF' > android/build.gradle
@@ -190,14 +170,6 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass macstudio2026 -keypass macstudio2026 \
             -dname "CN=Mac, OU=Studio, O=Mac, L=Delhi, S=Delhi, C=IN"
-
-          cat <<'EOF' > android/app/proguard-rules.pro
-          # Preserve WebView JavaScript bridge methods
-          -keepclassmembers class com.mac.nutritionstudio.MainActivity$MacNativeBridge {
-              @android.webkit.JavascriptInterface <methods>;
-          }
-          -keepattributes JavascriptInterface, *Annotation*
-          EOF
 
           cat <<'EOF' > android/app/build.gradle
           plugins {
@@ -228,9 +200,7 @@ jobs:
 
               buildTypes {
                   release {
-                      minifyEnabled true
-                      shrinkResources true
-                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                      minifyEnabled false
                       signingConfig signingConfigs.release
                   }
               }
@@ -611,7 +581,7 @@ jobs:
                           FrameLayout.LayoutParams.MATCH_PARENT,
                           FrameLayout.LayoutParams.MATCH_PARENT
                       )
-                      setBackgroundColor(Color.TRANSPARENT)
+                      setBackgroundColor(if (sysDark) Color.BLACK else Color.parseColor("#ECECEF"))
                       overScrollMode = View.OVER_SCROLL_NEVER
                       isVerticalScrollBarEnabled = false
                       isHorizontalScrollBarEnabled = false
@@ -624,7 +594,6 @@ jobs:
                           databaseEnabled = true
                           allowFileAccess = true
                           allowContentAccess = true
-                          offscreenPreRaster = true
                           setGeolocationEnabled(false)
                           @Suppress("DEPRECATION")
                           saveFormData = false
@@ -855,7 +824,9 @@ jobs:
                   val controller = WindowCompat.getInsetsController(window, window.decorView)
                   controller.isAppearanceLightStatusBars = !isDark
                   controller.isAppearanceLightNavigationBars = !isDark
-                  rootLayout.setBackgroundColor(if (isDark) Color.BLACK else Color.parseColor("#ECECEF"))
+                  val bgColor = if (isDark) Color.BLACK else Color.parseColor("#ECECEF")
+                  rootLayout.setBackgroundColor(bgColor)
+                  if (::webView.isInitialized) webView.setBackgroundColor(bgColor)
               }
 
               private fun launchFilePicker(params: WebChromeClient.FileChooserParams?, allowCamera: Boolean) {
