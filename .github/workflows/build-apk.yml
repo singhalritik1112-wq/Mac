@@ -27,8 +27,13 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Scaffold Native Android Project & Assets
+      - name: Scaffold Native Android Project & Optimized Assets
         shell: bash
+        env:
+          MAC_KEYSTORE_BASE64: ${{ secrets.MAC_KEYSTORE_BASE64 }}
+          MAC_KEYSTORE_PASSWORD: ${{ secrets.MAC_KEYSTORE_PASSWORD }}
+          MAC_KEY_ALIAS: ${{ secrets.MAC_KEY_ALIAS }}
+          MAC_KEY_PASSWORD: ${{ secrets.MAC_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p android/app/src/main/assets
@@ -48,10 +53,15 @@ jobs:
           fi
           cp index.html android/app/src/main/assets/index.html
 
-          # 2. Extract embedded logo (pure Pillow, zero numpy overhead) & optimize APK HTML asset
-          python3 -m venv .iconvenv
-          .iconvenv/bin/pip install --quiet pillow
-          .iconvenv/bin/python3 - <<'PY'
+          # 2. Extract embedded logo (reuse system Pillow if present) & optimize APK HTML asset
+          if python3 -c "import PIL" 2>/dev/null; then
+            PY_BIN="python3"
+          else
+            python3 -m venv .iconvenv
+            .iconvenv/bin/pip install --quiet --no-cache-dir pillow
+            PY_BIN=".iconvenv/bin/python3"
+          fi
+          "$PY_BIN" - <<'PY'
           import os, re, io, math, base64
           from PIL import Image, ImageDraw
 
@@ -119,13 +129,30 @@ jobs:
               rnd.save(f'{d}/ic_launcher_round.png', optimize=True)
           print("Generated all adaptive, round, and legacy icons successfully.")
 
-          # Trim ~110KB of unused base64 PWA icon tag(s) from APK assets/index.html cleanly
+          # Optimize APK assets/index.html: strip unused PWA tags, safely minify CSS & HTML comments (JS kept byte-exact)
           asset_path = 'android/app/src/main/assets/index.html'
           asset_html = open(asset_path, 'r', encoding='utf-8').read()
+          orig_bytes = len(asset_html.encode('utf-8'))
           asset_html = re.sub(r'\s*<link id="apple-touch-icon"[^>]*/>', '', asset_html, count=1)
           asset_html = re.sub(r'\s*<meta id="mac-native-icon"[^>]*/>', '', asset_html, count=1)
+          asset_html = re.sub(r'\s*<link id="manifest-link"[^>]*/>', '', asset_html, count=1)
+
+          def safe_minify_css(match):
+              css = re.sub(r'/\*[\s\S]*?\*/', '', match.group(1))
+              css = ' '.join(ln.strip() for ln in css.splitlines() if ln.strip())
+              css = re.sub(r'\s*([{;}])\s*', r'\1', css).replace(';}', '}')
+              return '<style>' + css + '</style>'
+
+          asset_html = re.sub(r'<style[^>]*>([\s\S]*?)</style>', safe_minify_css, asset_html, count=1)
+          parts = re.split(r'(<script\b[^>]*>[\s\S]*?</script>|<style\b[^>]*>[\s\S]*?</style>)', asset_html)
+          for i in range(0, len(parts), 2):
+              parts[i] = re.sub(r'<!--[\s\S]*?-->', '', parts[i])
+              parts[i] = re.sub(r'\n\s+\n', '\n', parts[i])
+          asset_html = ''.join(parts)
+
           open(asset_path, 'w', encoding='utf-8').write(asset_html)
-          print(f"Optimized APK assets/index.html to {len(asset_html.encode('utf-8')):,} bytes.")
+          new_bytes = len(asset_html.encode('utf-8'))
+          print(f"Optimized APK assets/index.html: {orig_bytes:,} -> {new_bytes:,} bytes (-{orig_bytes - new_bytes:,} bytes)")
           PY
           rm -rf .iconvenv
 
@@ -164,14 +191,31 @@ jobs:
           }
           EOF
 
-          keytool -genkeypair -v \
-            -keystore android/app/mac-release.jks \
-            -alias macrelease \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass macstudio2026 -keypass macstudio2026 \
-            -dname "CN=Mac, OU=Studio, O=Mac, L=Delhi, S=Delhi, C=IN"
+          # Persistent signing via GitHub Secrets if configured; otherwise generate fallback release keystore
+          STORE_PASS="${MAC_KEYSTORE_PASSWORD:-macstudio2026}"
+          KEY_ALIAS="${MAC_KEY_ALIAS:-macrelease}"
+          KEY_PASS="${MAC_KEY_PASSWORD:-$STORE_PASS}"
 
-          cat <<'EOF' > android/app/build.gradle
+          if [ -n "${MAC_KEYSTORE_BASE64:-}" ]; then
+            echo "$MAC_KEYSTORE_BASE64" | base64 -d > android/app/mac-release.jks
+          else
+            keytool -genkeypair -v \
+              -keystore android/app/mac-release.jks \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=Mac, OU=Studio, O=Mac, L=Delhi, S=Delhi, C=IN"
+          fi
+
+          cat <<'EOF' > android/app/proguard-rules.pro
+          -keepattributes *Annotation*
+          -keepclassmembers class com.mac.nutritionstudio.MainActivity$MacNativeBridge {
+              @android.webkit.JavascriptInterface <methods>;
+          }
+          -keep class com.mac.nutritionstudio.MainActivity$MacNativeBridge { *; }
+          EOF
+
+          cat <<EOF > android/app/build.gradle
           plugins {
               id 'com.android.application'
               id 'org.jetbrains.kotlin.android'
@@ -185,22 +229,29 @@ jobs:
                   applicationId 'com.mac.nutritionstudio'
                   minSdk 26
                   targetSdk 35
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '1.1'
+              }
+
+              // Store index.html uncompressed inside APK for zero-decompression mmap cold launch
+              androidResources {
+                  noCompress += ['html']
               }
 
               signingConfigs {
                   release {
                       storeFile file('mac-release.jks')
-                      storePassword 'macstudio2026'
-                      keyAlias 'macrelease'
-                      keyPassword 'macstudio2026'
+                      storePassword '${STORE_PASS}'
+                      keyAlias '${KEY_ALIAS}'
+                      keyPassword '${KEY_PASS}'
                   }
               }
 
               buildTypes {
                   release {
-                      minifyEnabled false
+                      minifyEnabled true
+                      shrinkResources true
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                       signingConfig signingConfigs.release
                   }
               }
@@ -429,14 +480,17 @@ jobs:
           import androidx.core.view.WindowCompat
           import androidx.core.view.WindowInsetsCompat
           import androidx.webkit.WebViewAssetLoader
+          import java.io.ByteArrayInputStream
           import java.io.File
           import java.util.Locale
+          import java.util.concurrent.CompletableFuture
 
           class MainActivity : AppCompatActivity() {
 
               private lateinit var rootLayout: FrameLayout
               private lateinit var webView: WebView
               private lateinit var predictiveBackCallback: OnBackPressedCallback
+              private var preloadedIndexHtml: CompletableFuture<ByteArray?>? = null
               private var lastTopDp: Float = 0f
               private var lastBottomDp: Float = 0f
               private var pageLoaded: Boolean = false
@@ -529,6 +583,15 @@ jobs:
 
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
+                  // Start async RAM preload of uncompressed assets/index.html BEFORE WebView initialization
+                  preloadedIndexHtml = CompletableFuture.supplyAsync {
+                      try {
+                          assets.open("index.html").use { it.readBytes() }
+                      } catch (_: Exception) {
+                          null
+                      }
+                  }
+
                   enableEdgeToEdge(
                       statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
                       navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -595,6 +658,9 @@ jobs:
                           allowFileAccess = true
                           allowContentAccess = true
                           setGeolocationEnabled(false)
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                              safeBrowsingEnabled = false
+                          }
                           @Suppress("DEPRECATION")
                           saveFormData = false
                           useWideViewPort = true
@@ -612,12 +678,22 @@ jobs:
                           override fun shouldInterceptRequest(
                               view: WebView,
                               request: WebResourceRequest
-                          ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+                          ): WebResourceResponse? {
+                              val u = request.url
+                              if (u.host == "appassets.androidplatform.net" && u.path == "/assets/index.html") {
+                                  val preloaded = try { preloadedIndexHtml?.get() } catch (_: Exception) { null }
+                                  if (preloaded != null) {
+                                      preloadedIndexHtml = null
+                                      return WebResourceResponse("text/html", "UTF-8", ByteArrayInputStream(preloaded))
+                                  }
+                              }
+                              return assetLoader.shouldInterceptRequest(u)
+                          }
 
                           override fun onPageFinished(view: WebView, url: String?) {
                               pageLoaded = true
                               pushSafeInsetsToWeb()
-                              cleanupOldCameraCache()
+                              Thread { cleanupOldCameraCache() }.start()
                           }
                       }
 
@@ -755,10 +831,10 @@ jobs:
                       var nextModeId = 0
                       var nextRefreshHz = 0f
 
-                      // Auto (0): target smooth 90 Hz instead of Android's 60 Hz WebView fallback,
-                      // while automatically yielding to system 60 Hz if Battery Saver is active.
+                      // Auto (0): target native max smoothness up to 120 Hz on high-refresh displays,
+                      // while automatically yielding to system 60 Hz when Battery Saver is active.
                       if (!(clampedHz == 0 && inPowerSave)) {
-                          val effectiveHz = if (clampedHz == 0) 90 else clampedHz
+                          val effectiveHz = if (clampedHz == 0) 120 else clampedHz
                           val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                               display
                           } else {
@@ -774,13 +850,19 @@ jobs:
 
                               if (sameResModes.isNotEmpty()) {
                                   val targetFloat = effectiveHz.toFloat()
-                                  val exactMatch = sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - targetFloat) }
-                                  val bestMode = if (exactMatch != null && kotlin.math.abs(exactMatch.refreshRate - targetFloat) <= 5f) {
-                                      exactMatch
+                                  val bestMode = if (clampedHz == 0) {
+                                      sameResModes.filter { it.refreshRate <= 122f }
+                                          .maxByOrNull { it.refreshRate }
+                                          ?: sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - 120f) }
                                   } else {
-                                      sameResModes.filter { it.refreshRate >= targetFloat - 1f }
-                                          .minByOrNull { it.refreshRate }
-                                          ?: exactMatch
+                                      val exactMatch = sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - targetFloat) }
+                                      if (exactMatch != null && kotlin.math.abs(exactMatch.refreshRate - targetFloat) <= 5f) {
+                                          exactMatch
+                                      } else {
+                                          sameResModes.filter { it.refreshRate >= targetFloat - 1f }
+                                              .minByOrNull { it.refreshRate }
+                                              ?: exactMatch
+                                      }
                                   }
                                   if (bestMode != null) {
                                       nextModeId = bestMode.modeId
@@ -916,21 +998,21 @@ jobs:
 
                   @JavascriptInterface
                   fun haptic(ms: Int) {
-                      runOnUiThread {
-                          try {
-                              val vib = vibrator
-                              if (vib != null && hasHardwareVibrator) {
-                                  val effect = if (ms <= 6 && tickHapticEffect != null) {
-                                      tickHapticEffect!!
-                                  } else if (ms <= 10 && clickHapticEffect != null) {
-                                      clickHapticEffect!!
-                                  } else {
-                                      VibrationEffect.createOneShot(ms.coerceIn(4, 30).toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
-                                  }
-                                  vib.vibrate(effect)
-                                  return@runOnUiThread
+                      try {
+                          val vib = vibrator
+                          if (vib != null && hasHardwareVibrator) {
+                              val effect = if (ms <= 6 && tickHapticEffect != null) {
+                                  tickHapticEffect!!
+                              } else if (ms <= 10 && clickHapticEffect != null) {
+                                  clickHapticEffect!!
+                              } else {
+                                  VibrationEffect.createOneShot(ms.coerceIn(4, 30).toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
                               }
-                          } catch (_: Exception) {}
+                              vib.vibrate(effect)
+                              return
+                          }
+                      } catch (_: Exception) {}
+                      rootLayout.post {
                           rootLayout.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                       }
                   }
