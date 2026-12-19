@@ -701,7 +701,7 @@
     #btn-log-next-day,
     .btn-lock-macro {
       -webkit-touch-callout: none;
-      touch-action: none;
+      touch-action: pan-y;
       transition: transform 0.40s cubic-bezier(0.22, 1.24, 0.40, 1), opacity 0.14s ease, background-color 0.18s ease, color 0.18s ease;
     }
 
@@ -919,10 +919,16 @@
       padding: 3px;
       border-radius: 9999px;
       isolation: isolate;
-      touch-action: none;
+      touch-action: pan-y;
       user-select: none;
       -webkit-user-select: none;
       transition: transform 0.40s cubic-bezier(0.22, 1.22, 0.40, 1);
+    }
+
+    .ios-segmented.is-scrub-locked,
+    .ios-add-sheet .ios-segmented,
+    #adv-settings-sheet .ios-segmented {
+      touch-action: none;
     }
 
     .ios-segmented.is-overstretching,
@@ -1098,7 +1104,7 @@
       pointer-events: none;
     }
 
-    /* iOS 27 GPU-Optimized Liquid Glass Pill Slider (120fps Scrubbing) */
+    /* iOS 27 GPU-Optimized Liquid Glass Pill Slider (120fps Scrubbing, Scroll-Safe pan-y) */
     .ios-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -1109,8 +1115,12 @@
       box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.10);
       outline: none;
       cursor: pointer;
-      touch-action: none;
+      touch-action: pan-y;
       transition: transform 0.40s cubic-bezier(0.22, 1.24, 0.40, 1);
+    }
+
+    .ios-slider.is-slider-active {
+      touch-action: none;
     }
 
     .ios-slider::-webkit-slider-thumb {
@@ -1132,7 +1142,7 @@
     }
 
     /* Pure GPU-Composited Glossy Glass Lens State while Dragging (Zero Software Blur Lag) */
-    .ios-slider:active::-webkit-slider-thumb {
+    .ios-slider.is-slider-active::-webkit-slider-thumb {
       transform: scale(1.15, 1.22);
       background: rgba(255, 255, 255, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.96);
@@ -1141,7 +1151,7 @@
         0 0 0 2px color-mix(in srgb, var(--slider-tint, #007AFF) 28%, transparent);
     }
 
-    html.dark .ios-slider:active::-webkit-slider-thumb {
+    html.dark .ios-slider.is-slider-active::-webkit-slider-thumb {
       background: rgba(235, 240, 250, 0.38);
       border: 1px solid rgba(255, 255, 255, 0.80);
       box-shadow:
@@ -1162,7 +1172,7 @@
       transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .ios-slider:active::-moz-range-thumb {
+    .ios-slider.is-slider-active::-moz-range-thumb {
       transform: scale(1.14, 1.20);
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(242, 246, 255, 0.50) 100%);
       border: 1px solid rgba(255, 255, 255, 0.92);
@@ -2359,8 +2369,8 @@
       box-shadow: var(--seg-track-shadow);
       border-radius: 16px;
       padding: 9px 10px 8px 10px;
-      cursor: ns-resize;
-      touch-action: none;
+      cursor: ew-resize;
+      touch-action: pan-y;
       user-select: none;
       -webkit-user-select: none;
       transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2383,6 +2393,7 @@
     .intake-tile.is-metric-scrubbing {
       position: relative;
       z-index: 2;
+      touch-action: none;
       background-color: var(--seg-thumb);
       box-shadow:
         var(--seg-thumb-shadow),
@@ -2397,7 +2408,7 @@
 
     .intake-kcal-scrub {
       cursor: grab;
-      touch-action: none;
+      touch-action: pan-y;
       user-select: none;
       -webkit-user-select: none;
       border-radius: 16px;
@@ -2412,6 +2423,7 @@
 
     .intake-kcal-scrub.is-kcal-scrubbing {
       cursor: grabbing;
+      touch-action: none;
       background-color: var(--seg-track);
       transform: scale(1.025);
     }
@@ -2423,8 +2435,14 @@
     }
 
     #btn-toggle-advanced-macros,
+    #btn-toggle-log-week {
+      touch-action: pan-y;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
     #adv-collapse-grabber,
-    #btn-toggle-log-week,
     #log-week-collapse-grabber {
       touch-action: none;
       -webkit-touch-callout: none;
@@ -2478,7 +2496,7 @@
       justify-content: center;
       gap: 6px;
       cursor: grab;
-      touch-action: none;
+      touch-action: pan-y;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
@@ -2491,6 +2509,7 @@
 
     .log-date-pill.is-date-scrubbing {
       cursor: grabbing;
+      touch-action: none;
       background-color: var(--seg-thumb);
       box-shadow:
         var(--seg-thumb-shadow),
@@ -5360,6 +5379,15 @@
       let fabModeResetTimer = null;
       let lastCardDragEndTime = 0;
       let isTodayProfileRevealed = false;
+      let lastPageScrollTime = 0;
+      let lastRecordedScrollTop = 0;
+      let momentumBrakeUntil = 0;
+      let activeControlScrubCount = 0;
+
+      function isScrollGuarded(windowMs = 180) {
+        const now = performance.now();
+        return now < momentumBrakeUntil || now - lastPageScrollTime < windowMs;
+      }
 
       function getCurrentPerson() {
         let found = state.profiles.find((p) => p.id === state.activeProfileId);
@@ -5876,8 +5904,10 @@
           container.dataset.scrubBound = 'true';
 
           const deferActionToRelease = container.dataset.scrubOnRelease === 'true';
+          const isInScroller = Boolean(DOM.scroller && DOM.scroller.contains(container));
 
           let pointerId = null;
+          let pointerType = 'touch';
           let startX = 0;
           let startY = 0;
           let isScrubbing = false;
@@ -5978,10 +6008,21 @@
             }
           };
 
+          if (isInScroller) {
+            container.addEventListener(
+              'touchmove',
+              (e) => {
+                if (isScrubbing && e.cancelable) e.preventDefault();
+              },
+              { passive: false }
+            );
+          }
+
           container.addEventListener('pointerdown', (e) => {
             if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
 
             pointerId = e.pointerId;
+            pointerType = e.pointerType || 'touch';
             startX = e.clientX;
             startY = e.clientY;
             isScrubbing = false;
@@ -6009,9 +6050,22 @@
             const dy = e.clientY - startY;
 
             if (!isScrubbing) {
-              if (Math.hypot(dx, dy) < 5) return;
+              if (isInScroller && pointerType !== 'mouse') {
+                const absX = Math.abs(dx);
+                const absY = Math.abs(dy);
+                if (absY > 7 && absY > absX * 0.9) {
+                  abortedForScroll = true;
+                  pointerId = null;
+                  return;
+                }
+                if (absX < 9 || absX <= absY * 1.25) return;
+              } else {
+                if (Math.hypot(dx, dy) < 5) return;
+              }
 
               isScrubbing = true;
+              activeControlScrubCount++;
+              container.classList.add('is-scrub-locked');
               if (cachedIndicator) {
                 cachedIndicator.dataset.scrubbing = 'true';
                 cachedIndicator.classList.add('is-scrubbing');
@@ -6046,7 +6100,8 @@
 
             if (!wasScrubbing) return;
 
-            container.classList.remove('is-overstretching');
+            activeControlScrubCount = Math.max(0, activeControlScrubCount - 1);
+            container.classList.remove('is-scrub-locked', 'is-overstretching');
             container.style.transform = '';
             container.style.transformOrigin = '';
             if (cachedIndicator) {
@@ -6948,7 +7003,15 @@
           applyStretchNow(0);
         };
 
-        const shouldIgnoreTarget = isGestureIgnoredTarget;
+        const OVERSCROLL_IGNORE_SELECTOR =
+          '.ios-glass-popover, .ios-delete-sheet, #reset-sheet, .ios-add-sheet, #floating-nav, #btn-add-profile, #badge-today-profile, #adv-collapse-grabber, #log-week-collapse-grabber';
+        const shouldIgnoreTarget = (target) => {
+          if (!target || typeof target.closest !== 'function') return false;
+          return Boolean(
+            target.closest(OVERSCROLL_IGNORE_SELECTOR) ||
+            (target.closest('#input-meal-chat') && document.activeElement === DOM.inputMealChat)
+          );
+        };
 
         scroller.addEventListener(
           'touchstart',
@@ -6978,7 +7041,7 @@
         scroller.addEventListener(
           'touchmove',
           (e) => {
-            if (isCardDragging) {
+            if (isCardDragging || activeControlScrubCount > 0) {
               touchActive = false;
               isOverscrolling = false;
               return;
@@ -8033,14 +8096,17 @@
           const coeffY = opts.coeffY ?? coeff * 0.72;
           const capturePointer = Boolean(opts.capturePointer);
           const cancelClickDist = opts.cancelClickDist ?? 0;
+          const isInScroller = Boolean(DOM.scroller && DOM.scroller.contains(el));
 
           let pid = null;
+          let pType = 'touch';
           let sx = 0;
           let sy = 0;
           let lastDx = 0;
           let lastDy = 0;
           let moveRaf = null;
           let moved = false;
+          let abortedForScroll = false;
           let maxDist = 0;
           let suppressClick = false;
           let suppressTimer = null;
@@ -8112,21 +8178,36 @@
             if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
             if (resolveReduceMotion() || (state.ui && state.ui.overscrollPhysics === false)) return;
             pid = e.pointerId;
+            pType = e.pointerType || 'touch';
             sx = e.clientX;
             sy = e.clientY;
             moved = false;
+            abortedForScroll = false;
             maxDist = 0;
           });
 
           el.addEventListener('pointermove', (e) => {
-            if (pid === null || e.pointerId !== pid) return;
+            if (pid === null || e.pointerId !== pid || abortedForScroll) return;
             const dx = e.clientX - sx;
             const dy = e.clientY - sy;
             const dist = Math.hypot(dx, dy);
             if (dist > maxDist) maxDist = dist;
-            if (!moved && dist < 3) return;
-            if (!moved && capturePointer) {
-              try { el.setPointerCapture(e.pointerId); } catch (_) {}
+            if (!moved) {
+              if (isInScroller && pType !== 'mouse') {
+                const absX = Math.abs(dx);
+                const absY = Math.abs(dy);
+                if (absY > 7 && absY > absX * 0.9) {
+                  abortedForScroll = true;
+                  reset(e);
+                  return;
+                }
+                if (absX < 7 || absX <= absY * 1.2) return;
+              } else if (dist < 3) {
+                return;
+              }
+              if (capturePointer) {
+                try { el.setPointerCapture(e.pointerId); } catch (_) {}
+              }
             }
             moved = true;
             lastDx = dx;
@@ -8248,11 +8329,14 @@
             }
           };
 
+          let sliderPType = 'touch';
+
           slider.addEventListener('pointerdown', (e) => {
             if (!e.isPrimary || slider.disabled) return;
             if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
             if (resolveReduceMotion() || (state.ui && state.ui.overscrollPhysics === false)) return;
             pid = e.pointerId;
+            sliderPType = e.pointerType || 'touch';
             startY = e.clientY;
             rect = slider.getBoundingClientRect();
             isStretched = false;
@@ -8261,6 +8345,7 @@
 
           slider.addEventListener('pointermove', (e) => {
             if (pid === null || e.pointerId !== pid || !rect || slider.disabled) return;
+            if (sliderPType !== 'mouse' && slider._touchGuardMode !== 'dragging') return;
             pendingX = e.clientX;
             pendingY = e.clientY;
             if (moveRaf === null) moveRaf = requestAnimationFrame(flushSliderStretch);
@@ -9599,7 +9684,263 @@
       }
 
 
-      // Reusable Numeric Drum/Tile Scrubber (Touch/Pointer Drag + Mouse Wheel + Tap-to-Focus)
+      // Scroll-Safe Range Slider Arbiter (Prevents Accidental Track Jumps While Scrolling)
+      function bindScrollSafeSliders() {
+        const scroller = DOM.scroller;
+        if (!scroller || scroller.dataset.sliderGuardBound === 'true') return;
+        scroller.dataset.sliderGuardBound = 'true';
+
+        // Capture-phase guard on scroller blocks any premature native input/change fired before horizontal intent locks
+        const guardRangeEvent = (e) => {
+          const t = e.target;
+          if (!t || !t.classList || !t.classList.contains('ios-slider')) return;
+          if (t._touchGuardMode === 'pending' || t._touchGuardMode === 'aborted') {
+            if (t._touchStartRawValue !== undefined) t.value = t._touchStartRawValue;
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+          }
+        };
+        scroller.addEventListener('input', guardRangeEvent, true);
+        scroller.addEventListener('change', guardRangeEvent, true);
+
+        const allSliders = Array.from(scroller.querySelectorAll('.ios-slider'));
+        allSliders.forEach((slider) => {
+          if (!slider || slider.dataset.scrollSafeBound === 'true') return;
+          slider.dataset.scrollSafeBound = 'true';
+
+          const isMacroSlider = Boolean(slider.id && slider.id.indexOf('slider-macro-') === 0);
+          let touchId = null;
+          let startX = 0;
+          let startY = 0;
+          let maxDrift = 0;
+          let rect = null;
+          let nearThumb = false;
+          let grabOffset = 0;
+          let startedDuringBrake = false;
+          let lastEmittedRaw = '';
+          let moveRaf = null;
+          let pendingClientX = 0;
+
+          const getSliderMeta = () => {
+            const min = parseFloat(slider.min);
+            const max = parseFloat(slider.max);
+            const step = parseFloat(slider.step);
+            return {
+              min: Number.isFinite(min) ? min : 0,
+              max: Number.isFinite(max) ? max : 100,
+              step: Number.isFinite(step) && step > 0 ? step : 1,
+            };
+          };
+
+          const formatSliderVal = (val, step) => {
+            const parts = String(step).split('.');
+            const dec = step < 1 ? Math.min(2, (parts[1] || '').length || 1) : 0;
+            return dec > 0 ? val.toFixed(dec) : String(Math.round(val));
+          };
+
+          const computeValueAtX = (clientX, useGrabOffset) => {
+            const { min, max, step } = getSliderMeta();
+            const thumbPad = 18;
+            const usableW = Math.max(1, rect.width - thumbPad * 2);
+            const effX = useGrabOffset ? clientX - grabOffset : clientX;
+            const ratio = Math.max(0, Math.min(1, (effX - (rect.left + thumbPad)) / usableW));
+            const raw = min + ratio * (max - min);
+            const snapped = Math.max(min, Math.min(max, min + Math.round((raw - min) / step) * step));
+            return formatSliderVal(snapped, step);
+          };
+
+          const commitSliderValue = (formattedVal, dispatchChange = false) => {
+            if (slider.value !== formattedVal || formattedVal !== lastEmittedRaw) {
+              slider.value = formattedVal;
+              lastEmittedRaw = formattedVal;
+              slider.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (dispatchChange) {
+              slider.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          };
+
+          const flushTouchDrag = () => {
+            moveRaf = null;
+            if (touchId === null || slider._touchGuardMode !== 'dragging' || !rect) return;
+            const nextVal = computeValueAtX(pendingClientX, nearThumb);
+            commitSliderValue(nextVal, false);
+          };
+
+          const clearTouchSession = (wasDragging) => {
+            if (moveRaf !== null) {
+              cancelAnimationFrame(moveRaf);
+              moveRaf = null;
+            }
+            if (wasDragging) {
+              activeControlScrubCount = Math.max(0, activeControlScrubCount - 1);
+            }
+            touchId = null;
+            rect = null;
+            slider._touchGuardMode = null;
+            slider.classList.remove('is-slider-active');
+            if (isMacroSlider && DOM.macroSplitBar) {
+              DOM.macroSplitBar.classList.remove('split-bar-live');
+            }
+          };
+
+          // Preserve native glossy lens for mouse interactions
+          slider.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && !slider.disabled) {
+              slider.classList.add('is-slider-active');
+            }
+          });
+          const clearMouseActive = (e) => {
+            if (!e || e.pointerType === 'mouse') {
+              slider.classList.remove('is-slider-active');
+            }
+          };
+          slider.addEventListener('pointerup', clearMouseActive);
+          slider.addEventListener('pointercancel', clearMouseActive);
+          slider.addEventListener('blur', () => {
+            if (touchId === null) slider.classList.remove('is-slider-active');
+          });
+
+          slider.addEventListener(
+            'touchstart',
+            (e) => {
+              if (slider.disabled || e.touches.length !== 1) return;
+              const t = e.touches[0];
+              touchId = t.identifier;
+              startX = t.clientX;
+              startY = t.clientY;
+              pendingClientX = t.clientX;
+              maxDrift = 0;
+              rect = slider.getBoundingClientRect();
+              startedDuringBrake = isScrollGuarded(150);
+              slider._touchStartRawValue = slider.value;
+              lastEmittedRaw = slider.value;
+              slider._touchGuardMode = 'pending';
+
+              const { min, max } = getSliderMeta();
+              const curVal = parseFloat(slider.value);
+              const ratio = max > min && Number.isFinite(curVal) ? (curVal - min) / (max - min) : 0;
+              const thumbPad = 18;
+              const thumbCenterX = rect.left + thumbPad + ratio * Math.max(1, rect.width - thumbPad * 2);
+              nearThumb = Math.abs(startX - thumbCenterX) <= 30;
+              grabOffset = nearThumb ? startX - thumbCenterX : 0;
+            },
+            { passive: true }
+          );
+
+          slider.addEventListener(
+            'touchmove',
+            (e) => {
+              if (touchId === null || slider.disabled) return;
+              let t = null;
+              for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === touchId) {
+                  t = e.touches[i];
+                  break;
+                }
+              }
+              if (!t) return;
+
+              const dx = t.clientX - startX;
+              const dy = t.clientY - startY;
+              const absX = Math.abs(dx);
+              const absY = Math.abs(dy);
+              const dist = Math.hypot(dx, dy);
+              if (dist > maxDrift) maxDrift = dist;
+
+              if (slider._touchGuardMode === 'aborted') return;
+
+              if (slider._touchGuardMode === 'pending') {
+                if (absY > 7 && absY > absX * 0.9) {
+                  slider._touchGuardMode = 'aborted';
+                  if (slider._touchStartRawValue !== undefined) {
+                    slider.value = slider._touchStartRawValue;
+                  }
+                  return;
+                }
+                const hThresh = nearThumb ? 4 : 9;
+                if (absX < hThresh || absX <= absY * 1.25) return;
+
+                slider._touchGuardMode = 'dragging';
+                activeControlScrubCount++;
+                slider.classList.add('is-slider-active');
+                if (isMacroSlider && DOM.macroSplitBar) {
+                  DOM.macroSplitBar.classList.add('split-bar-live');
+                }
+                haptic(4);
+              }
+
+              if (slider._touchGuardMode === 'dragging') {
+                if (e.cancelable) e.preventDefault();
+                pendingClientX = t.clientX;
+                if (moveRaf === null) moveRaf = requestAnimationFrame(flushTouchDrag);
+              }
+            },
+            { passive: false }
+          );
+
+          slider.addEventListener(
+            'touchend',
+            (e) => {
+              if (touchId === null) return;
+              let ended = false;
+              for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === touchId) {
+                  ended = true;
+                  break;
+                }
+              }
+              if (!ended) return;
+
+              const mode = slider._touchGuardMode;
+              if (mode === 'dragging') {
+                if (moveRaf !== null) {
+                  cancelAnimationFrame(moveRaf);
+                  moveRaf = null;
+                }
+                if (rect) {
+                  const finalVal = computeValueAtX(pendingClientX, nearThumb);
+                  commitSliderValue(finalVal, true);
+                }
+                clearTouchSession(true);
+                return;
+              }
+
+              if (mode === 'pending' && !startedDuringBrake && maxDrift < 8 && rect) {
+                // Clean stationary tap on track (not a scroll brake)
+                slider._touchGuardMode = 'dragging';
+                const tapVal = computeValueAtX(startX, false);
+                commitSliderValue(tapVal, true);
+                haptic(4);
+                clearTouchSession(false);
+                return;
+              }
+
+              // Scroll-aborted or momentum-brake tap: restore untouched value
+              if (slider._touchStartRawValue !== undefined) {
+                slider.value = slider._touchStartRawValue;
+              }
+              clearTouchSession(false);
+            },
+            { passive: true }
+          );
+
+          slider.addEventListener(
+            'touchcancel',
+            () => {
+              if (touchId === null) return;
+              const wasDragging = slider._touchGuardMode === 'dragging';
+              if (!wasDragging && slider._touchStartRawValue !== undefined) {
+                slider.value = slider._touchStartRawValue;
+              }
+              clearTouchSession(wasDragging);
+            },
+            { passive: true }
+          );
+        });
+      }
+
+      // Reusable Numeric Drum/Tile Scrubber (Scroll-Safe Dual-Path Touch + Wheel + Tap-to-Focus)
       function bindNumericScrubber({
         el,
         input,
@@ -9608,6 +9949,8 @@
         dragPxPerStep = 10,
         wheelPxPerStep = 18,
         activeClass = 'is-metric-scrubbing',
+        holdToVerticalMs = 0,
+        allowHorizontalInstant = false,
         isEnabled = () => true,
         getVal,
         applyVal,
@@ -9615,13 +9958,15 @@
         if (!el || !input || el.dataset.numScrubBound === 'true') return;
         el.dataset.numScrubBound = 'true';
 
+        const isInScroller = Boolean(DOM.scroller && DOM.scroller.contains(el));
+
         let wheelAccum = 0;
         el.addEventListener(
           'wheel',
           (e) => {
             if (!isEnabled()) return;
             const delta =
-              axis === 'both'
+              axis === 'both' || allowHorizontalInstant
                 ? Math.abs(e.deltaX) >= Math.abs(e.deltaY)
                   ? e.deltaX
                   : -e.deltaY
@@ -9640,14 +9985,65 @@
         );
 
         let pointerId = null;
+        let pointerType = 'touch';
         let startX = 0;
         let startY = 0;
+        let lastClientX = 0;
+        let lastClientY = 0;
+        let maxDrift = 0;
         let startVal = 0;
         let lockedAxis = null;
         let isScrubbing = false;
+        let abortedForScroll = false;
+        let startedDuringBrake = false;
+        let holdTimer = null;
         let pendingDx = 0;
         let pendingDy = 0;
         let moveRaf = null;
+
+        const clearHold = () => {
+          if (holdTimer !== null) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+        };
+
+        const engageScrub = (nextAxis, pid, hapticMs = 6, resetOrigin = false) => {
+          if (isScrubbing) return;
+          clearHold();
+          lockedAxis = nextAxis;
+          isScrubbing = true;
+          activeControlScrubCount++;
+          if (resetOrigin) {
+            startX = lastClientX;
+            startY = lastClientY;
+            pendingDx = 0;
+            pendingDy = 0;
+          }
+          el.classList.add(activeClass);
+          if (DOM.intakeCardWrap && (activeClass === 'is-metric-scrubbing' || activeClass === 'is-kcal-scrubbing')) {
+            DOM.intakeCardWrap.classList.add('intake-live-scrub');
+          }
+          if (document.activeElement === input) input.blur();
+          try { el.setPointerCapture(pid); } catch (_) {}
+          haptic(hapticMs);
+        };
+
+        if (isInScroller) {
+          el.addEventListener(
+            'touchmove',
+            (e) => {
+              if (isScrubbing && e.cancelable) e.preventDefault();
+            },
+            { passive: false }
+          );
+          // Prevent scroll-braking taps on nested <input> from popping up the keyboard
+          input.addEventListener('focus', () => {
+            if (startedDuringBrake || isScrollGuarded(140)) {
+              input.blur();
+            }
+          });
+        }
 
         const flushScrubMove = () => {
           moveRaf = null;
@@ -9677,39 +10073,71 @@
         el.addEventListener('pointerdown', (e) => {
           if (!e.isPrimary) return;
           if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          clearHold();
           pointerId = e.pointerId;
+          pointerType = e.pointerType || 'touch';
           startX = e.clientX;
           startY = e.clientY;
+          lastClientX = e.clientX;
+          lastClientY = e.clientY;
+          maxDrift = 0;
           startVal = getVal();
           lockedAxis = null;
           isScrubbing = false;
+          abortedForScroll = false;
+          startedDuringBrake = isInScroller && pointerType !== 'mouse' && isScrollGuarded(150);
+
+          // Hold-to-vertical-scrub: keeps vertical swipes 100% free for page scroll while preserving vertical scrubbing
+          if (isInScroller && pointerType !== 'mouse' && holdToVerticalMs > 0 && isEnabled() && !startedDuringBrake) {
+            const capturedPid = e.pointerId;
+            holdTimer = setTimeout(() => {
+              holdTimer = null;
+              if (pointerId !== capturedPid || isScrubbing || abortedForScroll || !isEnabled()) return;
+              if (maxDrift > 8 || isScrollGuarded(120)) return;
+              engageScrub('y', capturedPid, 10, true);
+            }, holdToVerticalMs);
+          }
         });
 
         el.addEventListener('pointermove', (e) => {
-          if (pointerId === null || e.pointerId !== pointerId || !isEnabled()) return;
+          if (pointerId === null || e.pointerId !== pointerId || abortedForScroll || !isEnabled()) return;
+          lastClientX = e.clientX;
+          lastClientY = e.clientY;
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
+          const absX = Math.abs(dx);
+          const absY = Math.abs(dy);
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxDrift) maxDrift = dist;
 
           if (!isScrubbing) {
-            if (axis === 'y') {
-              if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            if (isInScroller && pointerType !== 'mouse' && holdToVerticalMs > 0) {
+              // Immediate vertical drag -> cancel hold and yield cleanly to page scroll
+              if (absY > 7 && absY > absX * 0.9) {
+                clearHold();
+                abortedForScroll = true;
                 pointerId = null;
                 return;
               }
-              if (Math.abs(dy) < 6) return;
-              lockedAxis = 'y';
+              if (dist > 8) clearHold();
+              // Instant horizontal scrub with zero wait
+              if (allowHorizontalInstant && absX >= 9 && absX > absY * 1.25) {
+                engageScrub('x', e.pointerId, 6, false);
+              } else {
+                return;
+              }
+            } else if (axis === 'y') {
+              if (absX > 10 && absX > absY) {
+                clearHold();
+                pointerId = null;
+                return;
+              }
+              if (absY < 6) return;
+              engageScrub('y', e.pointerId, 6, false);
             } else {
-              if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-              lockedAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+              if (absX < 6 && absY < 6) return;
+              engageScrub(absX >= absY ? 'x' : 'y', e.pointerId, 6, false);
             }
-            isScrubbing = true;
-            el.classList.add(activeClass);
-            if (DOM.intakeCardWrap && (activeClass === 'is-metric-scrubbing' || activeClass === 'is-kcal-scrubbing')) {
-              DOM.intakeCardWrap.classList.add('intake-live-scrub');
-            }
-            if (document.activeElement === input) input.blur();
-            try { el.setPointerCapture(e.pointerId); } catch (_) {}
-            haptic(6);
           }
 
           pendingDx = dx;
@@ -9719,6 +10147,7 @@
 
         const endScrub = (e) => {
           if (pointerId === null || (e && e.pointerId !== pointerId)) return;
+          clearHold();
           if (moveRaf !== null) {
             cancelAnimationFrame(moveRaf);
             moveRaf = null;
@@ -9727,16 +10156,24 @@
           el.style.transform = '';
           el.style.transformOrigin = '';
           const wasScrubbing = isScrubbing;
+          const wasAborted = abortedForScroll;
+          const wasBraking = startedDuringBrake;
+          const drift = maxDrift;
           const pid = pointerId;
           pointerId = null;
           isScrubbing = false;
+          abortedForScroll = false;
+          startedDuringBrake = false;
           lockedAxis = null;
+          if (wasScrubbing) {
+            activeControlScrubCount = Math.max(0, activeControlScrubCount - 1);
+          }
           el.classList.remove(activeClass);
           if (DOM.intakeCardWrap) DOM.intakeCardWrap.classList.remove('intake-live-scrub');
           try {
             if (el.hasPointerCapture && el.hasPointerCapture(pid)) el.releasePointerCapture(pid);
           } catch (_) {}
-          if (!wasScrubbing && e && e.type === 'pointerup' && document.activeElement !== input) {
+          if (!wasScrubbing && !wasAborted && !wasBraking && drift < 8 && e && e.type === 'pointerup' && document.activeElement !== input) {
             input.focus();
             try { input.select(); } catch (_) {}
           }
@@ -10447,6 +10884,30 @@
           }
         });
 
+        // Scroll-Momentum Brake Guard (Prevents Braking Taps from Triggering Controls)
+        if (DOM.scroller) {
+          DOM.scroller.addEventListener(
+            'touchstart',
+            () => {
+              const now = performance.now();
+              if (now - lastPageScrollTime < 110) {
+                momentumBrakeUntil = now + 360;
+              }
+            },
+            { capture: true, passive: true }
+          );
+          DOM.scroller.addEventListener(
+            'click',
+            (e) => {
+              if (e.isTrusted && performance.now() < momentumBrakeUntil) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            },
+            true
+          );
+        }
+
         // rAF-Throttled Auto-Collapse Floating Tab Bar on Scroll
         if (DOM.scroller && DOM.floatingNav) {
           let lastScrollTop = 0;
@@ -10458,6 +10919,11 @@
             () => {
               if (isPopoverOpen) setProfilePopoverOpen(false);
               if (isCardDragging) return;
+              const rawTop = DOM.scroller.scrollTop;
+              if (Math.abs(rawTop - lastRecordedScrollTop) >= 1) {
+                lastPageScrollTime = performance.now();
+                lastRecordedScrollTop = rawTop;
+              }
               if (scrollRaf !== null) return;
               scrollRaf = requestAnimationFrame(() => {
                 scrollRaf = null;
@@ -10653,7 +11119,7 @@
           btn.dataset.holdRepeatBound = 'true';
 
           const HOLD_DELAY_MS = opts.holdDelayMs || 320;
-          const MOVE_CANCEL_PX = 14;
+          const MOVE_CANCEL_PX = 10;
           let activePid = null;
           let startX = 0;
           let startY = 0;
@@ -10704,6 +11170,7 @@
           btn.addEventListener('pointerdown', (e) => {
             if (btn.disabled || !e.isPrimary) return;
             if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            if (e.pointerType !== 'mouse' && isScrollGuarded(150)) return;
             stopRepeat(false);
             activePid = e.pointerId;
             activeHoldStopper = stopRepeat;
@@ -10810,8 +11277,10 @@
         MACRO_KEYS.forEach((key) => {
           const slider = DOM.macroSliders[key];
           if (slider) {
-            slider.addEventListener('pointerdown', () => {
-              if (DOM.macroSplitBar) DOM.macroSplitBar.classList.add('split-bar-live');
+            slider.addEventListener('pointerdown', (e) => {
+              if (e.pointerType === 'mouse' && DOM.macroSplitBar) {
+                DOM.macroSplitBar.classList.add('split-bar-live');
+              }
             });
             const endLiveBar = () => {
               if (DOM.macroSplitBar) DOM.macroSplitBar.classList.remove('split-bar-live');
@@ -11333,13 +11802,48 @@
             }
           };
 
-          const startSession = (e, capEl, nextMode) => {
+          let holdArmTimer = null;
+          let armedByHold = false;
+          let isInstantHandle = false;
+
+          const clearArmTimer = () => {
+            if (holdArmTimer !== null) {
+              clearTimeout(holdArmTimer);
+              holdArmTimer = null;
+            }
+          };
+
+          const engagePanelScrub = (activePid, resetStartY = false) => {
+            if (scrubbing) return;
+            clearArmTimer();
+            scrubbing = true;
+            activeControlScrubCount++;
+            if (resetStartY) startY = lastY;
+            panel.style.overflow = 'hidden';
+            panel.classList.add('is-scrubbing');
+            if (chevron) chevron.classList.add('is-scrubbing');
+            try {
+              if (captureEl) captureEl.setPointerCapture(activePid);
+            } catch (_) {}
+            haptic(8);
+          };
+
+          const preventScrollWhileScrubbing = (e) => {
+            if (scrubbing && e.cancelable) e.preventDefault();
+          };
+          btn.addEventListener('touchmove', preventScrollWhileScrubbing, { passive: false });
+          panel.addEventListener('touchmove', preventScrollWhileScrubbing, { passive: false });
+
+          const startSession = (e, capEl, nextMode, instantHandle = false) => {
             if (!e.isPrimary) return;
             if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
             clearTimeout(settleTimer);
+            clearArmTimer();
             pid = e.pointerId;
             captureEl = capEl;
             mode = nextMode;
+            isInstantHandle = instantHandle || e.pointerType === 'mouse';
+            armedByHold = false;
             startX = e.clientX;
             startY = e.clientY;
             lastY = startY;
@@ -11352,6 +11856,16 @@
             halfDetent = startH >= fullH * 0.5;
             scrubbing = false;
             abortedX = false;
+
+            if (!isInstantHandle && !isScrollGuarded(150)) {
+              const capturedPid = e.pointerId;
+              holdArmTimer = setTimeout(() => {
+                holdArmTimer = null;
+                if (pid !== capturedPid || scrubbing || abortedX || isScrollGuarded(120)) return;
+                armedByHold = true;
+                engagePanelScrub(capturedPid, true);
+              }, 165);
+            }
           };
 
           const moveSession = (e) => {
@@ -11362,26 +11876,29 @@
             const dt = Math.max(0.008, (now - lastTime) / 1000);
 
             if (!scrubbing) {
+              if (!isInstantHandle && !armedByHold) {
+                // Any immediate movement before hold completes yields cleanly to page scroll
+                if (Math.hypot(dx, dy) > 7) {
+                  clearArmTimer();
+                  abortedX = true;
+                  pid = null;
+                }
+                return;
+              }
               if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+                clearArmTimer();
                 abortedX = true;
                 return;
               }
               if (mode === 'expand' && dy < 5) return;
               if (mode === 'collapse' && dy > -5) return;
-              scrubbing = true;
-              panel.style.overflow = 'hidden';
-              panel.classList.add('is-scrubbing');
-              if (chevron) chevron.classList.add('is-scrubbing');
-              try {
-                if (captureEl) captureEl.setPointerCapture(e.pointerId);
-              } catch (_) {}
-              haptic(6);
+              engagePanelScrub(e.pointerId, false);
             }
 
             velocityY = (e.clientY - lastY) / dt;
             lastY = e.clientY;
             lastTime = now;
-            pendingRawH = startH + dy;
+            pendingRawH = startH + (e.clientY - startY);
 
             if (moveRaf === null) {
               moveRaf = requestAnimationFrame(flushScrub);
@@ -11390,6 +11907,7 @@
 
           const finishSession = (e) => {
             if (pid === null || (e && e.pointerId !== pid)) return;
+            clearArmTimer();
             if (moveRaf !== null) {
               cancelAnimationFrame(moveRaf);
               moveRaf = null;
@@ -11404,8 +11922,11 @@
             mode = null;
             scrubbing = false;
             abortedX = false;
+            armedByHold = false;
+            isInstantHandle = false;
 
             if (!wasScrubbing) return;
+            activeControlScrubCount = Math.max(0, activeControlScrubCount - 1);
 
             if (curMode === 'expand') {
               suppressClick = true;
@@ -11432,7 +11953,7 @@
           btn.addEventListener('contextmenu', (e) => e.preventDefault());
           btn.addEventListener('pointerdown', (e) => {
             if (getOpen()) return;
-            startSession(e, btn, 'expand');
+            startSession(e, btn, 'expand', false);
           });
           btn.addEventListener('pointermove', moveSession);
           btn.addEventListener('pointerup', finishSession);
@@ -11443,7 +11964,8 @@
           panel.addEventListener('pointerdown', (e) => {
             if (!getOpen()) return;
             if (excludeSelector && e.target && e.target.closest(excludeSelector)) return;
-            startSession(e, panel, 'collapse');
+            const onGrabber = Boolean(grabber && (e.target === grabber || grabber.contains(e.target)));
+            startSession(e, panel, 'collapse', onGrabber);
           });
           panel.addEventListener('pointermove', moveSession);
           panel.addEventListener('pointerup', finishSession);
@@ -11645,6 +12167,8 @@
               dragPxPerStep: key === 'sodium' ? 8 : 10,
               wheelPxPerStep: 18,
               activeClass: 'is-metric-scrubbing',
+              holdToVerticalMs: 165,
+              allowHorizontalInstant: true,
               isEnabled: () => !state.ui || state.ui.tileScrubbing !== false,
               getVal: () => {
                 const parsed = parseFloat(input.value);
@@ -11692,6 +12216,8 @@
             dragPxPerStep: 7,
             wheelPxPerStep: 16,
             activeClass: 'is-kcal-scrubbing',
+            holdToVerticalMs: 165,
+            allowHorizontalInstant: true,
             isEnabled: () => !state.ui || state.ui.tileScrubbing !== false,
             getVal: () => {
               const parsed = parseFloat(kcalInp.value);
@@ -11865,17 +12391,39 @@
           pill.dataset.dateScrubBound = 'true';
 
           let dPid = null;
+          let dPType = 'touch';
           let dStartX = 0;
           let dStartY = 0;
+          let dLastX = 0;
+          let dLastY = 0;
+          let dMaxDrift = 0;
           let dStartDate = getTodayDateKey();
           let dAxis = null;
           let dScrubbing = false;
+          let dAbortedForScroll = false;
+          let dStartedDuringBrake = false;
+          let dHoldTimer = null;
           let dPendingDx = 0;
           let dPendingDy = 0;
           let dMoveRaf = null;
           let dHitTodayEdge = false;
           let dSuppressClick = false;
           let dSuppressTimer = null;
+
+          const clearDateHold = () => {
+            if (dHoldTimer !== null) {
+              clearTimeout(dHoldTimer);
+              dHoldTimer = null;
+            }
+          };
+
+          pill.addEventListener(
+            'touchmove',
+            (e) => {
+              if (dScrubbing && e.cancelable) e.preventDefault();
+            },
+            { passive: false }
+          );
 
           const rubberFollow = (delta, maxPx = 14) => rubberBandMag(delta, 0.24, maxPx);
 
@@ -11964,34 +12512,81 @@
             }
           };
 
+          const engageDateScrub = (axisChoice, pid, hapticMs = 6, resetOrigin = false) => {
+            if (dScrubbing) return;
+            clearDateHold();
+            dAxis = axisChoice;
+            dScrubbing = true;
+            activeControlScrubCount++;
+            if (resetOrigin) {
+              dStartX = dLastX;
+              dStartY = dLastY;
+              dPendingDx = 0;
+              dPendingDy = 0;
+            }
+            pill.classList.add('is-date-scrubbing');
+            try {
+              pill.setPointerCapture(pid);
+            } catch (_) {}
+            haptic(hapticMs);
+          };
+
           pill.addEventListener('pointerdown', (e) => {
             if (!e.isPrimary) return;
             if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            clearDateHold();
             dPid = e.pointerId;
+            dPType = e.pointerType || 'touch';
             dStartX = e.clientX;
             dStartY = e.clientY;
+            dLastX = e.clientX;
+            dLastY = e.clientY;
+            dMaxDrift = 0;
             dStartDate = selectedLogDate || getTodayDateKey();
             dAxis = null;
             dScrubbing = false;
+            dAbortedForScroll = false;
+            dStartedDuringBrake = dPType !== 'mouse' && isScrollGuarded(150);
             dPendingDx = 0;
             dPendingDy = 0;
             dHitTodayEdge = false;
+
+            if (dPType !== 'mouse' && (!state.ui || state.ui.tileScrubbing !== false) && !dStartedDuringBrake) {
+              const capturedPid = e.pointerId;
+              dHoldTimer = setTimeout(() => {
+                dHoldTimer = null;
+                if (dPid !== capturedPid || dScrubbing || dAbortedForScroll || dMaxDrift > 8 || isScrollGuarded(120)) return;
+                engageDateScrub('y', capturedPid, 10, true);
+              }, 165);
+            }
           });
 
           pill.addEventListener('pointermove', (e) => {
-            if (dPid === null || e.pointerId !== dPid || (state.ui && state.ui.tileScrubbing === false)) return;
+            if (dPid === null || e.pointerId !== dPid || dAbortedForScroll || (state.ui && state.ui.tileScrubbing === false)) return;
+            dLastX = e.clientX;
+            dLastY = e.clientY;
             const dx = e.clientX - dStartX;
             const dy = e.clientY - dStartY;
+            const absX = Math.abs(dx);
+            const absY = Math.abs(dy);
+            const dist = Math.hypot(dx, dy);
+            if (dist > dMaxDrift) dMaxDrift = dist;
 
             if (!dScrubbing) {
-              if (Math.abs(dx) < DATE_SCRUB_DEADZONE && Math.abs(dy) < DATE_SCRUB_DEADZONE) return;
-              dAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-              dScrubbing = true;
-              pill.classList.add('is-date-scrubbing');
-              try {
-                pill.setPointerCapture(e.pointerId);
-              } catch (_) {}
-              haptic(6);
+              if (dPType !== 'mouse') {
+                if (absY > 7 && absY > absX * 0.9) {
+                  clearDateHold();
+                  dAbortedForScroll = true;
+                  dPid = null;
+                  return;
+                }
+                if (dist > 8) clearDateHold();
+                if (absX < 9 || absX <= absY * 1.25) return;
+                engageDateScrub('x', e.pointerId, 6, false);
+              } else {
+                if (absX < DATE_SCRUB_DEADZONE && absY < DATE_SCRUB_DEADZONE) return;
+                engageDateScrub(absX >= absY ? 'x' : 'y', e.pointerId, 6, false);
+              }
             }
 
             dPendingDx = dx;
@@ -12003,19 +12598,31 @@
 
           const finishDateScrub = (e) => {
             if (dPid === null || (e && e.pointerId !== dPid)) return;
+            clearDateHold();
             if (dMoveRaf !== null) {
               cancelAnimationFrame(dMoveRaf);
               dMoveRaf = null;
             }
 
             const wasScrubbing = dScrubbing;
+            const wasBraking = dStartedDuringBrake;
             const activePid = dPid;
             dPid = null;
             dScrubbing = false;
+            dAbortedForScroll = false;
+            dStartedDuringBrake = false;
             dAxis = null;
 
-            if (!wasScrubbing) return;
+            if (!wasScrubbing) {
+              if (wasBraking) {
+                dSuppressClick = true;
+                clearTimeout(dSuppressTimer);
+                dSuppressTimer = setTimeout(() => { dSuppressClick = false; }, 140);
+              }
+              return;
+            }
 
+            activeControlScrubCount = Math.max(0, activeControlScrubCount - 1);
             pill.classList.remove('is-date-scrubbing');
             pill.style.transform = '';
             pill.style.transformOrigin = '';
@@ -16417,6 +17024,7 @@
         bindMealChatEvents();
 
         // Bind Gesture Engines (All rAF-Coalesced & GPU-Accelerated)
+        bindScrollSafeSliders();
         bindSegmentedScrubbing();
         bindTabbarScrubbing();
         bindBackgroundEditModeHold();
@@ -16626,7 +17234,7 @@
           'touchmove',
           (e) => {
             if (!touchActive || abortedForVertical || e.touches.length !== 1) return;
-            if (isCardDragging) {
+            if (isCardDragging || activeControlScrubCount > 0) {
               touchActive = false;
               isHorizontalSwipe = false;
               return;
@@ -16640,12 +17248,12 @@
             const dt = Math.max(0.008, (now - lastTime) / 1000);
 
             if (!isHorizontalSwipe) {
-              if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+              if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx) * 0.9) {
                 abortedForVertical = true;
                 touchActive = false;
                 return;
               }
-              if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) * 1.15) {
+              if (Math.abs(dx) < 14 || Math.abs(dx) <= Math.abs(dy) * 1.35) {
                 return;
               }
               isHorizontalSwipe = true;
