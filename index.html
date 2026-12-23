@@ -11976,7 +11976,25 @@
                       ? imported.homeCardOrder
                       : [...imported.homeCardOrder, 'meal-chat'];
                     state.homeCardOrder = normalizeCardOrder(rawImpHome, DEFAULT_HOME_CARD_ORDER);
-                  } catch (_) {
+                  }
+                  if (Array.isArray(imported.hiddenCards)) {
+                    state.hiddenCards = normalizeHiddenCards(imported.hiddenCards);
+                  } else {
+                    state.hiddenCards = [];
+                  }
+                } else if (imported && (imported.profile || imported.weightKg)) {
+                  const single = normalizePersonProfile(imported, 'person_1', 'Person 1', 0);
+                  state.profiles = [single];
+                  state.activeProfileId = single.id;
+                } else {
+                  throw new Error('Unsupported backup schema');
+                }
+                scheduleSave(true);
+                applyTheme();
+                applySuggestionsPreference();
+                applyCardOrder();
+                renderNow(true, true);
+              } catch (_) {
               }
             };
             reader.readAsText(file);
