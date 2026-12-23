@@ -241,8 +241,8 @@ jobs:
                   applicationId 'com.mac.nutritionstudio'
                   minSdk 26
                   targetSdk 35
-                  versionCode 6
-                  versionName '1.5'
+                  versionCode 7
+                  versionName '1.6'
               }
 
               // Store index.html uncompressed inside APK for zero-decompression mmap cold launch
@@ -510,6 +510,7 @@ jobs:
               private lateinit var predictiveBackCallback: OnBackPressedCallback
               private var nativeBackAnimCallback: Any? = null
               private var nativeBackRegistered: Boolean = false
+              private var desiredCanGoBack: Boolean = false
               private var preloadedIndexHtml: CompletableFuture<ByteArray?>? = null
               private var lastTopDp: Float = 0f
               private var lastBottomDp: Float = 0f
@@ -730,6 +731,7 @@ jobs:
                           override fun onPageFinished(view: WebView, url: String?) {
                               pageLoaded = true
                               pushSafeInsetsToWeb(force = true)
+                              view.evaluateJavascript("window.__macSyncBackState && window.__macSyncBackState()", null)
                               Thread { cleanupOldCameraCache() }.start()
                           }
                       }
@@ -815,14 +817,17 @@ jobs:
                           }
                       }
                   }
-                  onBackPressedDispatcher.addCallback(this, predictiveBackCallback)
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                      onBackPressedDispatcher.addCallback(this, predictiveBackCallback)
+                  }
 
                   applySystemBarAppearance(sysDark)
                   applyRefreshRate(preferredRefreshRateHz)
                   webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
               }
 
-              private fun updateNativeBackRegistration(canGoBack: Boolean) {
+              private fun updateNativeBackRegistration(canGoBack: Boolean, forceReassert: Boolean = false) {
+                  desiredCanGoBack = canGoBack
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                       val cb = (nativeBackAnimCallback as? OnBackAnimationCallback) ?: object : OnBackAnimationCallback {
                           override fun onBackStarted(backEvent: BackEvent) {
@@ -854,20 +859,23 @@ jobs:
                               }
                           }
                       }.also { nativeBackAnimCallback = it }
-                      if (canGoBack && !nativeBackRegistered) {
-                          onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                              OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                              cb
-                          )
-                          nativeBackRegistered = true
-                      } else if (!canGoBack && nativeBackRegistered) {
+                      if (canGoBack) {
+                          if (forceReassert && nativeBackRegistered) {
+                              try { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb) } catch (_: Exception) {}
+                              nativeBackRegistered = false
+                          }
+                          if (!nativeBackRegistered) {
+                              onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                                  OnBackInvokedDispatcher.PRIORITY_OVERLAY,
+                                  cb
+                              )
+                              nativeBackRegistered = true
+                          }
+                      } else if (nativeBackRegistered) {
                           try {
                               onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb)
                           } catch (_: Exception) {}
                           nativeBackRegistered = false
-                      }
-                      if (::predictiveBackCallback.isInitialized) {
-                          predictiveBackCallback.isEnabled = false
                       }
                   } else if (::predictiveBackCallback.isInitialized) {
                       predictiveBackCallback.isEnabled = canGoBack
@@ -901,7 +909,10 @@ jobs:
 
               override fun onWindowFocusChanged(hasFocus: Boolean) {
                   super.onWindowFocusChanged(hasFocus)
-                  if (hasFocus) applyRefreshRate(preferredRefreshRateHz)
+                  if (hasFocus) {
+                      applyRefreshRate(preferredRefreshRateHz)
+                      if (desiredCanGoBack) updateNativeBackRegistration(true, forceReassert = true)
+                  }
               }
 
               private fun cleanupOldCameraCache() {
