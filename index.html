@@ -20191,17 +20191,17 @@ window.addEventListener('load', function () {
   document.body.appendChild(box);
   var n = 0, who = '-', last = '-';
   function show(ev) {
-    box.textContent = 'TEST v45 | Android app: ' + (window.MacNative ? 'yes' : 'no') + ' | ' + ev + ' | by: ' + who + ' | native steps: ' + n + ' | ' + last;
+    box.textContent = 'TEST v46 | Android app: ' + (window.MacNative ? 'yes' : 'no') + ' | ' + ev + ' | by: ' + who + ' | native steps: ' + n + ' | ' + last;
   }
   ['__macBackStart', '__macBackProgress', '__macBackCancel', '__macBackCommit'].forEach(function (k) {
     var f = window[k];
     if (!f) return;
     window[k] = function (a, b) {
-      if (k === '__macBackStart') { n = 0; who = b === false ? 'in-page swipe' : 'system'; }
-      if (k === '__macBackProgress') n++;
+      if (k === '__macBackStart') { n = 0; last = '-'; who = b === false ? 'in-page swipe' : 'system'; }
+      if (k === '__macBackProgress') { n++; last = 'p=' + Number(a).toFixed(2); }
       var r = f.apply(this, arguments);
       var el = document.querySelector('.is-scrubbing[role]');
-      if (el) last = el.id + ' ' + (el.style.transform ? 'moving' : 'not moved');
+      if (el) last = last.split(' | ')[0] + ' | ' + el.id + ' ' + (el.style.transform ? 'moving' : 'not moved');
       show(k.slice(9));
       return r;
     };
