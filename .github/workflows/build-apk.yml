@@ -53,7 +53,7 @@ jobs:
           fi
           cp index.html android/app/src/main/assets/index.html
 
-          # 2. Extract embedded logo (reuse system Pillow if present) & optimize APK HTML asset
+          # 2. Extract embedded logo, generate adaptive icons, & optimize + verify APK HTML asset
           if python3 -c "import PIL" 2>/dev/null; then
             PY_BIN="python3"
           else
@@ -62,7 +62,7 @@ jobs:
             PY_BIN=".iconvenv/bin/python3"
           fi
           "$PY_BIN" - <<'PY'
-          import os, re, io, math, base64
+          import os, re, io, math, base64, shutil, subprocess, tempfile
           from PIL import Image, ImageDraw
 
           src_img = None
@@ -129,7 +129,7 @@ jobs:
               rnd.save(f'{d}/ic_launcher_round.png', optimize=True)
           print("Generated all adaptive, round, and legacy icons successfully.")
 
-          # Optimize APK assets/index.html: strip unused PWA tags, safely minify CSS & HTML comments (JS kept byte-exact)
+          # Optimize APK assets/index.html: strip unused PWA tags, safely minify CSS, HTML comments & whitespace
           asset_path = 'android/app/src/main/assets/index.html'
           asset_html = open(asset_path, 'r', encoding='utf-8').read()
           orig_bytes = len(asset_html.encode('utf-8'))
@@ -159,8 +159,53 @@ jobs:
           parts = re.split(r'(<script\b[^>]*>[\s\S]*?</script>|<style\b[^>]*>[\s\S]*?</style>)', asset_html)
           for i in range(0, len(parts), 2):
               parts[i] = re.sub(r'<!--[\s\S]*?-->', '', parts[i])
-              parts[i] = re.sub(r'\n\s+\n', '\n', parts[i])
+              parts[i] = re.sub(r'\n[ \t]+\n', '\n', parts[i])
+              parts[i] = re.sub(r'\n[ \t]+', '\n', parts[i])
+
+          # Optional fast JS whitespace/syntax minification via esbuild (falls back cleanly to byte-exact JS)
+          npx_bin = shutil.which('npx')
+          node_bin = shutil.which('node')
+          if npx_bin and node_bin:
+              for i in range(1, len(parts), 2):
+                  m_js = re.match(r'^<script(\b[^>]*)>([\s\S]*?)</script>$', parts[i])
+                  if not m_js or not m_js.group(2).strip():
+                      continue
+                  raw_js = m_js.group(2)
+                  try:
+                      proc = subprocess.run(
+                          [npx_bin, '--yes', 'esbuild', '--loader=js', '--target=es2020', '--minify-whitespace', '--minify-syntax'],
+                          input=raw_js,
+                          capture_output=True,
+                          text=True,
+                          timeout=45,
+                      )
+                      if proc.returncode == 0 and proc.stdout.strip():
+                          with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as tf:
+                              tf.write(proc.stdout)
+                              tf_path = tf.name
+                          chk = subprocess.run([node_bin, '--check', tf_path], capture_output=True, text=True)
+                          os.unlink(tf_path)
+                          if chk.returncode == 0:
+                              parts[i] = f'<script{m_js.group(1)}>{proc.stdout.strip()}</script>'
+                  except Exception as exc:
+                      print(f"Skipping esbuild minify for script block {i}: {exc}")
+
           asset_html = ''.join(parts)
+
+          # Fast pre-build JS syntax gate (fails in seconds before Gradle if index.html has a JS syntax bug)
+          if node_bin:
+              for idx_s, m_s in enumerate(re.finditer(r'<script\b[^>]*>([\s\S]*?)</script>', asset_html)):
+                  code_s = m_s.group(1).strip()
+                  if not code_s:
+                      continue
+                  with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as tf:
+                      tf.write(code_s)
+                      tf_path = tf.name
+                  chk = subprocess.run([node_bin, '--check', tf_path], capture_output=True, text=True)
+                  os.unlink(tf_path)
+                  if chk.returncode != 0:
+                      raise RuntimeError(f"JS syntax check failed in script block {idx_s}:\n{chk.stderr}")
+              print("Pre-build JS syntax verification passed.")
 
           open(asset_path, 'w', encoding='utf-8').write(asset_html)
           new_bytes = len(asset_html.encode('utf-8'))
@@ -193,6 +238,7 @@ jobs:
           org.gradle.parallel=true
           org.gradle.caching=true
           android.useAndroidX=true
+          android.enableJetifier=false
           android.nonTransitiveRClass=true
           EOF
 
@@ -241,8 +287,8 @@ jobs:
                   applicationId 'com.mac.nutritionstudio'
                   minSdk 26
                   targetSdk 35
-                  versionCode 8
-                  versionName '1.7'
+                  versionCode 9
+                  versionName '1.8'
               }
 
               // Store index.html uncompressed inside APK for zero-decompression mmap cold launch
@@ -456,6 +502,7 @@ jobs:
           import android.Manifest
           import android.annotation.SuppressLint
           import android.app.Activity
+          import android.content.ClipData
           import android.content.Context
           import android.content.Intent
           import android.content.pm.PackageManager
@@ -504,6 +551,7 @@ jobs:
           import java.util.Locale
           import java.util.concurrent.CompletableFuture
           import java.util.concurrent.atomic.AtomicLong
+          import kotlin.math.abs
 
           class MainActivity : AppCompatActivity() {
 
@@ -513,7 +561,9 @@ jobs:
               private var nativeBackAnimCallback: Any? = null
               private var nativeBackRegistered: Boolean = false
               private var desiredCanGoBack: Boolean = false
+              private var isDestroyedFlag: Boolean = false
               private var preloadedIndexHtml: CompletableFuture<ByteArray?>? = null
+
               private var lastTopDp: Float = 0f
               private var lastBottomDp: Float = 0f
               private var lastSentTopDp: Float = -1f
@@ -524,6 +574,7 @@ jobs:
               private var preferredRefreshRateHz: Int = 0
               private var appliedModeId: Int = -1
               private var appliedRefreshHz: Float = -1f
+
               private var lastDispatchedBackP: Float = -1f
               private var pendingBackP: Float = -1f
               private var pendingBackEdge: Int = 0
@@ -531,7 +582,7 @@ jobs:
               private val backFrameCallback = Choreographer.FrameCallback {
                   backFramePending = false
                   val pVal = pendingBackP
-                  if (pVal >= 0f && ::webView.isInitialized) {
+                  if (!isDestroyedFlag && pVal >= 0f && ::webView.isInitialized) {
                       pendingBackP = -1f
                       val pStr = String.format(Locale.US, "%.4f", pVal)
                       webView.evaluateJavascript("window.__macBackProgress && window.__macBackProgress($pStr, $pendingBackEdge)", null)
@@ -556,6 +607,9 @@ jobs:
               private val hasHardwareVibrator: Boolean by lazy {
                   try { vibrator?.hasVibrator() == true } catch (_: Exception) { false }
               }
+              private val hasAmplitudeControl: Boolean by lazy {
+                  try { vibrator?.hasAmplitudeControl() == true } catch (_: Exception) { false }
+              }
               private val tickHapticEffect: VibrationEffect? by lazy {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                       VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
@@ -569,6 +623,7 @@ jobs:
 
               private var filePathCallback: ValueCallback<Array<Uri>>? = null
               private var pendingCapturePhotoUri: Uri? = null
+              private var pendingCapturePhotoFile: File? = null
               private var pendingChooserParams: WebChromeClient.FileChooserParams? = null
               private var pendingExportJson: String? = null
 
@@ -577,22 +632,34 @@ jobs:
               ) { result ->
                   val cb = filePathCallback
                   filePathCallback = null
-                  if (cb == null) return@registerForActivityResult
+                  val capUri = pendingCapturePhotoUri
+                  val capFile = pendingCapturePhotoFile
+                  pendingCapturePhotoUri = null
+                  pendingCapturePhotoFile = null
+                  if (cb == null) {
+                      cleanupTempPhoto(capFile)
+                      return@registerForActivityResult
+                  }
                   if (result.resultCode == Activity.RESULT_OK) {
                       val data = result.data
+                      var usedCameraFile = false
                       val uris = when {
                           data?.clipData != null -> Array(data.clipData!!.itemCount) { i ->
                               data.clipData!!.getItemAt(i).uri
                           }
                           data?.data != null -> arrayOf(data.data!!)
-                          pendingCapturePhotoUri != null -> arrayOf(pendingCapturePhotoUri!!)
+                          capUri != null && capFile != null && capFile.exists() && capFile.length() > 0L -> {
+                              usedCameraFile = true
+                              arrayOf(capUri)
+                          }
                           else -> null
                       }
+                      if (!usedCameraFile) cleanupTempPhoto(capFile)
                       cb.onReceiveValue(uris)
                   } else {
+                      cleanupTempPhoto(capFile)
                       cb.onReceiveValue(null)
                   }
-                  pendingCapturePhotoUri = null
               }
 
               private val cameraPermissionLauncher = registerForActivityResult(
@@ -662,9 +729,14 @@ jobs:
                   if (statusResId > 0) {
                       lastTopDp = resources.getDimensionPixelSize(statusResId) / resources.displayMetrics.density.coerceAtLeast(1f)
                   }
+
+                  // Zero-flash theme boot: prefer last applied app theme if saved, otherwise match OS theme
                   val sysDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                  val initDark = if (prefs.contains("last_is_dark")) prefs.getBoolean("last_is_dark", sysDark) else sysDark
+                  val initBg = if (initDark) Color.BLACK else Color.parseColor("#ECECEF")
+
                   rootLayout = FrameLayout(this).apply {
-                      setBackgroundColor(if (sysDark) Color.BLACK else Color.parseColor("#ECECEF"))
+                      setBackgroundColor(initBg)
                       layoutParams = ViewGroup.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
                           ViewGroup.LayoutParams.MATCH_PARENT
@@ -681,7 +753,7 @@ jobs:
                           FrameLayout.LayoutParams.MATCH_PARENT,
                           FrameLayout.LayoutParams.MATCH_PARENT
                       )
-                      setBackgroundColor(if (sysDark) Color.BLACK else Color.parseColor("#ECECEF"))
+                      setBackgroundColor(initBg)
                       overScrollMode = View.OVER_SCROLL_NEVER
                       isVerticalScrollBarEnabled = false
                       isHorizontalScrollBarEnabled = false
@@ -799,97 +871,89 @@ jobs:
                   }
 
                   predictiveBackCallback = object : OnBackPressedCallback(false) {
-                      override fun handleOnBackStarted(backEvent: BackEventCompat) {
-                          lastDispatchedBackP = -1f
-                          val edge = backEvent.swipeEdge
-                          webView.evaluateJavascript("window.__macBackStart && window.__macBackStart($edge)", null)
-                      }
+                      override fun handleOnBackStarted(backEvent: BackEventCompat) =
+                          dispatchBackStart(backEvent.swipeEdge)
 
-                      override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-                          val clamped = backEvent.progress.coerceIn(0f, 1f)
-                          if (kotlin.math.abs(clamped - lastDispatchedBackP) < 0.001f) return
-                          lastDispatchedBackP = clamped
-                          val p = String.format(Locale.US, "%.4f", clamped)
-                          val edge = backEvent.swipeEdge
-                          webView.evaluateJavascript("window.__macBackProgress && window.__macBackProgress($p, $edge)", null)
-                      }
+                      override fun handleOnBackProgressed(backEvent: BackEventCompat) =
+                          dispatchBackProgress(backEvent.progress, backEvent.swipeEdge)
 
-                      override fun handleOnBackCancelled() {
-                          lastDispatchedBackP = -1f
-                          webView.evaluateJavascript("window.__macBackCancel && window.__macBackCancel()", null)
-                      }
+                      override fun handleOnBackCancelled() = dispatchBackCancel()
 
-                      override fun handleOnBackPressed() {
-                          lastDispatchedBackP = -1f
-                          webView.evaluateJavascript(
-                              "(function(){return window.__macBackCommit ? window.__macBackCommit() : (window.__macHandleBack ? window.__macHandleBack() : false);})()"
-                          ) { res ->
-                              if (res != "true") {
-                                  isEnabled = false
-                                  onBackPressedDispatcher.onBackPressed()
-                              }
-                          }
-                      }
+                      override fun handleOnBackPressed() = dispatchBackCommit(isLegacyDispatcher = true)
                   }
                   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                       onBackPressedDispatcher.addCallback(this, predictiveBackCallback)
                   }
 
-                  applySystemBarAppearance(sysDark)
+                  applySystemBarAppearance(initDark)
                   applyRefreshRate(preferredRefreshRateHz)
                   webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+              }
+
+              // Unified Choreographer-Coalesced Predictive Back Dispatch (Shared across Android 13 & Android 14+)
+              private fun cancelPendingBackFrame() {
+                  pendingBackP = -1f
+                  if (backFramePending) {
+                      Choreographer.getInstance().removeFrameCallback(backFrameCallback)
+                      backFramePending = false
+                  }
+              }
+
+              private fun dispatchBackStart(edge: Int) {
+                  lastDispatchedBackP = -1f
+                  cancelPendingBackFrame()
+                  if (!isDestroyedFlag && ::webView.isInitialized) {
+                      webView.evaluateJavascript("window.__macBackStart && window.__macBackStart($edge, true)", null)
+                  }
+              }
+
+              private fun dispatchBackProgress(rawProgress: Float, edge: Int) {
+                  val clamped = rawProgress.coerceIn(0f, 1f)
+                  if (abs(clamped - lastDispatchedBackP) < 0.001f) return
+                  lastDispatchedBackP = clamped
+                  pendingBackP = clamped
+                  pendingBackEdge = edge
+                  if (!backFramePending) {
+                      backFramePending = true
+                      Choreographer.getInstance().postFrameCallback(backFrameCallback)
+                  }
+              }
+
+              private fun dispatchBackCancel() {
+                  lastDispatchedBackP = -1f
+                  cancelPendingBackFrame()
+                  if (!isDestroyedFlag && ::webView.isInitialized) {
+                      webView.evaluateJavascript("window.__macBackCancel && window.__macBackCancel()", null)
+                  }
+              }
+
+              private fun dispatchBackCommit(isLegacyDispatcher: Boolean) {
+                  lastDispatchedBackP = -1f
+                  cancelPendingBackFrame()
+                  if (isDestroyedFlag || !::webView.isInitialized) return
+                  webView.evaluateJavascript(
+                      "(function(){return window.__macBackCommit ? window.__macBackCommit() : (window.__macHandleBack ? window.__macHandleBack() : false);})()"
+                  ) { res ->
+                      if (res != "true") {
+                          if (isLegacyDispatcher) {
+                              predictiveBackCallback.isEnabled = false
+                              onBackPressedDispatcher.onBackPressed()
+                          } else {
+                              updateNativeBackRegistration(false)
+                              finish()
+                          }
+                      }
+                  }
               }
 
               private fun updateNativeBackRegistration(canGoBack: Boolean, forceReassert: Boolean = false) {
                   desiredCanGoBack = canGoBack
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                       val cb = (nativeBackAnimCallback as? OnBackAnimationCallback) ?: object : OnBackAnimationCallback {
-                          override fun onBackStarted(backEvent: BackEvent) {
-                              lastDispatchedBackP = -1f
-                              pendingBackP = -1f
-                              if (backFramePending) {
-                                  Choreographer.getInstance().removeFrameCallback(backFrameCallback)
-                                  backFramePending = false
-                              }
-                              val edge = backEvent.swipeEdge
-                              webView.evaluateJavascript("window.__macBackStart && window.__macBackStart($edge, true)", null)
-                          }
-                          override fun onBackProgressed(backEvent: BackEvent) {
-                              val clamped = backEvent.progress.coerceIn(0f, 1f)
-                              if (kotlin.math.abs(clamped - lastDispatchedBackP) < 0.001f) return
-                              lastDispatchedBackP = clamped
-                              pendingBackP = clamped
-                              pendingBackEdge = backEvent.swipeEdge
-                              if (!backFramePending) {
-                                  backFramePending = true
-                                  Choreographer.getInstance().postFrameCallback(backFrameCallback)
-                              }
-                          }
-                          override fun onBackCancelled() {
-                              lastDispatchedBackP = -1f
-                              pendingBackP = -1f
-                              if (backFramePending) {
-                                  Choreographer.getInstance().removeFrameCallback(backFrameCallback)
-                                  backFramePending = false
-                              }
-                              webView.evaluateJavascript("window.__macBackCancel && window.__macBackCancel()", null)
-                          }
-                          override fun onBackInvoked() {
-                              lastDispatchedBackP = -1f
-                              pendingBackP = -1f
-                              if (backFramePending) {
-                                  Choreographer.getInstance().removeFrameCallback(backFrameCallback)
-                                  backFramePending = false
-                              }
-                              webView.evaluateJavascript(
-                                  "(function(){return window.__macBackCommit ? window.__macBackCommit() : (window.__macHandleBack ? window.__macHandleBack() : false);})()"
-                              ) { res ->
-                                  if (res != "true") {
-                                      updateNativeBackRegistration(false)
-                                      finish()
-                                  }
-                              }
-                          }
+                          override fun onBackStarted(backEvent: BackEvent) = dispatchBackStart(backEvent.swipeEdge)
+                          override fun onBackProgressed(backEvent: BackEvent) = dispatchBackProgress(backEvent.progress, backEvent.swipeEdge)
+                          override fun onBackCancelled() = dispatchBackCancel()
+                          override fun onBackInvoked() = dispatchBackCommit(isLegacyDispatcher = false)
                       }.also { nativeBackAnimCallback = it }
                       if (canGoBack) {
                           if (forceReassert && nativeBackRegistered) {
@@ -904,9 +968,7 @@ jobs:
                               nativeBackRegistered = true
                           }
                       } else if (nativeBackRegistered) {
-                          try {
-                              onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb)
-                          } catch (_: Exception) {}
+                          try { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb) } catch (_: Exception) {}
                           nativeBackRegistered = false
                       }
                   } else if (::predictiveBackCallback.isInitialized) {
@@ -919,6 +981,7 @@ jobs:
 
               override fun onAttachedToWindow() {
                   super.onAttachedToWindow()
+                  applyRefreshRate(preferredRefreshRateHz)
                   if (desiredCanGoBack) updateNativeBackRegistration(true, forceReassert = true)
               }
 
@@ -935,6 +998,19 @@ jobs:
               }
 
               override fun onDestroy() {
+                  isDestroyedFlag = true
+                  cancelPendingBackFrame()
+                  preloadedIndexHtml?.cancel(true)
+                  preloadedIndexHtml = null
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && nativeBackRegistered) {
+                      (nativeBackAnimCallback as? OnBackAnimationCallback)?.let { cb ->
+                          try { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb) } catch (_: Exception) {}
+                      }
+                      nativeBackRegistered = false
+                  }
+                  cleanupTempPhoto(pendingCapturePhotoFile)
+                  pendingCapturePhotoFile = null
+                  pendingCapturePhotoUri = null
                   filePathCallback?.onReceiveValue(null)
                   filePathCallback = null
                   if (::webView.isInitialized) {
@@ -951,6 +1027,12 @@ jobs:
                       applyRefreshRate(preferredRefreshRateHz)
                       if (desiredCanGoBack) updateNativeBackRegistration(true, forceReassert = true)
                   }
+              }
+
+              private fun cleanupTempPhoto(file: File?) {
+                  try {
+                      if (file != null && file.exists()) file.delete()
+                  } catch (_: Exception) {}
               }
 
               private fun cleanupOldCameraCache() {
@@ -981,44 +1063,44 @@ jobs:
                               @Suppress("DEPRECATION")
                               windowManager.defaultDisplay
                           }
-                          if (activeDisplay != null) {
-                              val currentMode = activeDisplay.mode
-                              val sameResModes = activeDisplay.supportedModes.filter {
-                                  it.physicalWidth == currentMode.physicalWidth &&
-                                      it.physicalHeight == currentMode.physicalHeight
-                              }.ifEmpty { activeDisplay.supportedModes.toList() }
+                          if (activeDisplay == null) {
+                              // Window not attached yet — retry automatically in onAttachedToWindow/onResume
+                              return
+                          }
+                          val currentMode = activeDisplay.mode
+                          val sameResModes = activeDisplay.supportedModes.filter {
+                              it.physicalWidth == currentMode.physicalWidth &&
+                                  it.physicalHeight == currentMode.physicalHeight
+                          }.ifEmpty { activeDisplay.supportedModes.toList() }
 
-                              if (sameResModes.isNotEmpty()) {
-                                  val targetFloat = effectiveHz.toFloat()
-                                  val bestMode = if (clampedHz == 0) {
-                                      sameResModes.filter { it.refreshRate <= 122f }
-                                          .maxByOrNull { it.refreshRate }
-                                          ?: sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - 120f) }
-                                  } else {
-                                      val exactMatch = sameResModes.minByOrNull { kotlin.math.abs(it.refreshRate - targetFloat) }
-                                      if (exactMatch != null && kotlin.math.abs(exactMatch.refreshRate - targetFloat) <= 5f) {
-                                          exactMatch
-                                      } else {
-                                          sameResModes.filter { it.refreshRate >= targetFloat - 1f }
-                                              .minByOrNull { it.refreshRate }
-                                              ?: exactMatch
-                                      }
-                                  }
-                                  if (bestMode != null) {
-                                      nextModeId = bestMode.modeId
-                                      nextRefreshHz = bestMode.refreshRate
-                                  } else {
-                                      nextRefreshHz = targetFloat
-                                  }
+                          if (sameResModes.isNotEmpty()) {
+                              val targetFloat = effectiveHz.toFloat()
+                              val bestMode = if (clampedHz == 0) {
+                                  sameResModes.filter { it.refreshRate <= 122f }
+                                      .maxByOrNull { it.refreshRate }
+                                      ?: sameResModes.minByOrNull { abs(it.refreshRate - 120f) }
                               } else {
-                                  nextRefreshHz = effectiveHz.toFloat()
+                                  val exactMatch = sameResModes.minByOrNull { abs(it.refreshRate - targetFloat) }
+                                  if (exactMatch != null && abs(exactMatch.refreshRate - targetFloat) <= 5f) {
+                                      exactMatch
+                                  } else {
+                                      sameResModes.filter { it.refreshRate >= targetFloat - 1f }
+                                          .minByOrNull { it.refreshRate }
+                                          ?: exactMatch
+                                  }
+                              }
+                              if (bestMode != null) {
+                                  nextModeId = bestMode.modeId
+                                  nextRefreshHz = bestMode.refreshRate
+                              } else {
+                                  nextRefreshHz = targetFloat
                               }
                           } else {
                               nextRefreshHz = effectiveHz.toFloat()
                           }
                       }
 
-                      if (nextModeId != appliedModeId || kotlin.math.abs(nextRefreshHz - appliedRefreshHz) > 0.1f) {
+                      if (nextModeId != appliedModeId || abs(nextRefreshHz - appliedRefreshHz) > 0.1f) {
                           appliedModeId = nextModeId
                           appliedRefreshHz = nextRefreshHz
                           lp.preferredDisplayModeId = nextModeId
@@ -1029,10 +1111,10 @@ jobs:
               }
 
               private fun pushSafeInsetsToWeb(force: Boolean) {
-                  if (!pageLoaded) return
+                  if (!pageLoaded || isDestroyedFlag || !::webView.isInitialized) return
                   if (!force &&
-                      kotlin.math.abs(lastTopDp - lastSentTopDp) < 0.25f &&
-                      kotlin.math.abs(lastBottomDp - lastSentBottomDp) < 0.25f
+                      abs(lastTopDp - lastSentTopDp) < 0.25f &&
+                      abs(lastBottomDp - lastSentBottomDp) < 0.25f
                   ) {
                       return
                   }
@@ -1059,12 +1141,21 @@ jobs:
                   try {
                       val vib = vibrator
                       if (vib != null && hasHardwareVibrator) {
-                          val effect = if (ms <= 6 && tickHapticEffect != null) {
-                              tickHapticEffect!!
-                          } else if (ms <= 10 && clickHapticEffect != null) {
-                              clickHapticEffect!!
-                          } else {
-                              VibrationEffect.createOneShot(ms.coerceIn(4, 30).toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
+                          val effect = when {
+                              // Ultra-light scaled haptics (e.g. Haptic Intensity 30%–55%): low-amplitude micro-pulse
+                              ms <= 4 && hasAmplitudeControl -> {
+                                  val amp = (ms * 26).coerceIn(42, 115)
+                                  VibrationEffect.createOneShot(ms.coerceIn(2, 6).toLong(), amp)
+                              }
+                              // Standard crisp ticks & clicks (default 100% intensity range)
+                              ms <= 6 && tickHapticEffect != null -> tickHapticEffect!!
+                              ms <= 10 && clickHapticEffect != null -> clickHapticEffect!!
+                              // Boosted scaled haptics (Haptic Intensity 120%–200% or strong detents)
+                              hasAmplitudeControl -> {
+                                  val amp = (145 + (ms - 10) * 8).coerceIn(155, 255)
+                                  VibrationEffect.createOneShot(ms.coerceIn(10, 36).toLong(), amp)
+                              }
+                              else -> VibrationEffect.createOneShot(ms.coerceIn(4, 34).toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
                           }
                           vib.vibrate(effect)
                           return
@@ -1084,32 +1175,31 @@ jobs:
                   if (::webView.isInitialized) webView.setBackgroundColor(bgColor)
               }
 
+              private fun safeLaunchFilePicker(intent: Intent) {
+                  try {
+                      fileChooserLauncher.launch(intent)
+                  } catch (_: Exception) {
+                      cleanupTempPhoto(pendingCapturePhotoFile)
+                      pendingCapturePhotoFile = null
+                      pendingCapturePhotoUri = null
+                      filePathCallback?.onReceiveValue(null)
+                      filePathCallback = null
+                  }
+              }
+
               private fun launchFilePicker(params: WebChromeClient.FileChooserParams?, allowCamera: Boolean) {
                   val accepts = params?.acceptTypes ?: emptyArray()
                   val isJson = accepts.any { it.contains("json") }
                   val isFont = accepts.any { it.contains("font") || it.contains("ttf") || it.contains("otf") || it.contains("woff") }
                   val isImage = accepts.any { it.contains("image") }
 
-                  if (isFont) {
+                  // Use pure "*/*" without EXTRA_MIME_TYPES so .ttf/.otf/.woff2/.json files are never grayed out on OEM pickers
+                  if (isFont || isJson) {
                       val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                           addCategory(Intent.CATEGORY_OPENABLE)
                           type = "*/*"
-                          putExtra(
-                              Intent.EXTRA_MIME_TYPES,
-                              arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/x-font-opentype", "application/octet-stream", "*/*")
-                          )
                       }
-                      fileChooserLauncher.launch(intent)
-                      return
-                  }
-
-                  if (isJson) {
-                      val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                          addCategory(Intent.CATEGORY_OPENABLE)
-                          type = "*/*"
-                          putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "*/*"))
-                      }
-                      fileChooserLauncher.launch(intent)
+                      safeLaunchFilePicker(intent)
                       return
                   }
 
@@ -1126,30 +1216,36 @@ jobs:
                               "${applicationContext.packageName}.fileprovider",
                               photoFile
                           )
+                          pendingCapturePhotoFile = photoFile
                           pendingCapturePhotoUri = photoUri
                           val camIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                               putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                              clipData = ClipData.newRawUri("", photoUri)
                               addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                           }
                           if (params?.isCaptureEnabled == true) {
-                              fileChooserLauncher.launch(camIntent)
+                              safeLaunchFilePicker(camIntent)
                               return
                           }
                           val chooser = Intent.createChooser(galleryIntent, "Select photo").apply {
                               putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(camIntent))
                           }
-                          fileChooserLauncher.launch(chooser)
+                          safeLaunchFilePicker(chooser)
                           return
                       } catch (_: Exception) {
+                          cleanupTempPhoto(pendingCapturePhotoFile)
+                          pendingCapturePhotoFile = null
                           pendingCapturePhotoUri = null
                       }
                   }
-                  fileChooserLauncher.launch(Intent.createChooser(galleryIntent, "Select file"))
+                  safeLaunchFilePicker(Intent.createChooser(galleryIntent, "Select file"))
               }
 
               override fun onConfigurationChanged(newConfig: Configuration) {
                   super.onConfigurationChanged(newConfig)
-                  webView.evaluateJavascript("window.__macSystemNightChanged && window.__macSystemNightChanged()", null)
+                  if (!isDestroyedFlag && ::webView.isInitialized) {
+                      webView.evaluateJavascript("window.__macSystemNightChanged && window.__macSystemNightChanged()", null)
+                  }
               }
 
               inner class MacNativeBridge {
@@ -1162,13 +1258,19 @@ jobs:
                   @JavascriptInterface
                   fun setCanGoBack(canGoBack: Boolean) {
                       runOnUiThread {
-                          updateNativeBackRegistration(canGoBack)
+                          if (!isDestroyedFlag) updateNativeBackRegistration(canGoBack)
                       }
                   }
 
                   @JavascriptInterface
                   fun setSystemBars(isDark: Boolean) {
-                      runOnUiThread { applySystemBarAppearance(isDark) }
+                      getSharedPreferences("mac_prefs", Context.MODE_PRIVATE)
+                          .edit()
+                          .putBoolean("last_is_dark", isDark)
+                          .apply()
+                      runOnUiThread {
+                          if (!isDestroyedFlag) applySystemBarAppearance(isDark)
+                      }
                   }
 
                   @JavascriptInterface
@@ -1178,7 +1280,9 @@ jobs:
                           .edit()
                           .putInt("refresh_rate_hz", cleanHz)
                           .apply()
-                      runOnUiThread { applyRefreshRate(cleanHz) }
+                      runOnUiThread {
+                          if (!isDestroyedFlag) applyRefreshRate(cleanHz)
+                      }
                   }
 
                   @JavascriptInterface
@@ -1189,8 +1293,13 @@ jobs:
                   @JavascriptInterface
                   fun exportBackup(filename: String, json: String) {
                       runOnUiThread {
+                          if (isDestroyedFlag) return@runOnUiThread
                           pendingExportJson = json
-                          exportBackupLauncher.launch(filename.ifBlank { "mac-backup.json" })
+                          try {
+                              exportBackupLauncher.launch(filename.ifBlank { "mac-backup.json" })
+                          } catch (_: Exception) {
+                              pendingExportJson = null
+                          }
                       }
                   }
               }
