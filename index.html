@@ -20184,5 +20184,30 @@
       init();
     })();
 </script>
+<script>
+window.addEventListener('load', function () {
+  var box = document.createElement('div');
+  box.style.cssText = 'position:fixed;top:40px;left:8px;right:8px;z-index:99999;pointer-events:none;background:#000c;color:#0f0;font:12px monospace;padding:6px;border-radius:8px';
+  document.body.appendChild(box);
+  var n = 0, who = '-', last = '-';
+  function show(ev) {
+    box.textContent = 'TEST v45 | Android app: ' + (window.MacNative ? 'yes' : 'no') + ' | ' + ev + ' | by: ' + who + ' | native steps: ' + n + ' | ' + last;
+  }
+  ['__macBackStart', '__macBackProgress', '__macBackCancel', '__macBackCommit'].forEach(function (k) {
+    var f = window[k];
+    if (!f) return;
+    window[k] = function (a, b) {
+      if (k === '__macBackStart') { n = 0; who = b === false ? 'in-page swipe' : 'system'; }
+      if (k === '__macBackProgress') n++;
+      var r = f.apply(this, arguments);
+      var el = document.querySelector('.is-scrubbing[role]');
+      if (el) last = el.id + ' ' + (el.style.transform ? 'moving' : 'not moved');
+      show(k.slice(9));
+      return r;
+    };
+  });
+  show('ready');
+});
+</script>
 </body>
 </html>
