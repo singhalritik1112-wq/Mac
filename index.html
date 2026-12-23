@@ -124,6 +124,7 @@
     .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .relative { position: relative; }
     .absolute { position: absolute; }
     .fixed { position: fixed; }
@@ -3163,6 +3164,179 @@
       bottom: calc(max(16px, var(--native-sab, env(safe-area-inset-bottom, 0px))) + 4px) !important;
     }
 
+
+    /* Granular Font & Animation Studio Controls */
+    .studio-row {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .studio-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: color-mix(in srgb, var(--text-primary) 82%, var(--text-secondary));
+    }
+    .studio-row-val {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--energy);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .studio-chip-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      padding: 2px 1px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .studio-chip-strip::-webkit-scrollbar { display: none; }
+    .studio-chip {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 9999px;
+      background-color: var(--seg-track);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .studio-chip.is-active {
+      background-color: var(--energy);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .studio-preview-box {
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--seg-track);
+      border-radius: 14px;
+    }
+    .studio-color-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .studio-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(128, 128, 128, 0.28);
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .studio-swatch.is-active {
+      transform: scale(1.14);
+      box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 3.5px var(--energy);
+    }
+    .studio-color-input {
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .studio-font-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      background: var(--seg-track);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .studio-sandbox-stage {
+      position: relative;
+      height: 86px;
+      border-radius: 16px;
+      background: var(--seg-track);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .studio-sandbox-pill {
+      padding: 10px 20px;
+      border-radius: 9999px;
+      background: var(--energy);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.46s cubic-bezier(0.22, 1.14, 0.36, 1);
+    }
+    .studio-sandbox-pill.is-dragging {
+      cursor: grabbing;
+      transition: none !important;
+    }
+    .studio-bezier-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px 4px 14px;
+    }
+    .studio-bezier-svg {
+      width: 78px;
+      height: 78px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: var(--seg-track);
+      overflow: visible;
+    }
+    .studio-curve-track {
+      position: relative;
+      flex: 1;
+      height: 36px;
+      border-radius: 9999px;
+      background: var(--seg-track);
+      display: flex;
+      align-items: center;
+      padding: 4px;
+      cursor: pointer;
+    }
+    .studio-curve-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: var(--energy);
+      transform: translate3d(0, 0, 0);
+    }
+    .studio-reset-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: var(--card-bg);
+      border: 0.5px solid var(--card-border);
+      color: var(--danger-text);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+    }
+    #adv-settings-sheet .ios-slider {
+      touch-action: none;
+    }
+
     /* Desktop Phone Frame Preview */
     @media (min-width: 540px) {
       body {
@@ -3187,6 +3361,8 @@
       }
     }
   </style>
+  <style id="mac-font-studio-style"></style>
+  <style id="mac-anim-studio-style"></style>
 </head>
 <body class="antialiased">
 
@@ -4373,7 +4549,382 @@
           </div>
         </div>
 
-        <!-- TAB 2: GESTURES -->
+        <!-- TAB 2: FONTS STUDIO -->
+        <div id="adv-panel-fonts" class="adv-tab-panel hidden" role="tabpanel" data-adv-panel="fonts">
+          <!-- Live Typography Preview -->
+          <div class="adv-section">
+            <div class="ios-section-header">Live Preview</div>
+            <div class="ios-card px-3 py-3">
+              <div class="studio-preview-box">
+                <div class="flex items-baseline justify-between gap-2">
+                  <span id="font-prev-header" class="ios-section-header" style="padding:0;">Today&rsquo;s Intake</span>
+                  <span id="font-prev-bento" class="text-[11px] font-semibold" style="color: var(--protein-text);">Protein &middot; 185g</span>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                  <span id="font-prev-hero" class="sf-display text-[28px] leading-none font-semibold txt-primary tabular-nums">2,115</span>
+                  <span class="text-[13px] font-semibold txt-secondary">kcal</span>
+                </div>
+                <div id="font-prev-body" class="text-[13px] font-medium txt-primary">Adjustment &middot; Weekly Pace &middot; Advanced</div>
+                <div id="font-prev-sugg" class="text-[11.5px] font-medium txt-tertiary">Swipe kcal or tiles to log &middot; 2,115 kcal left</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom OTF/TTF & Font Family -->
+          <div class="adv-section">
+            <div class="ios-section-header">Typeface &amp; Custom Font</div>
+            <div class="ios-card overflow-hidden">
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Body Font</span><span id="val-font-body-name" class="studio-row-val">System</span></div>
+                <div id="font-body-chips" class="studio-chip-strip"></div>
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Numbers &amp; Display Font</span><span id="val-font-display-name" class="studio-row-val">Match Body</span></div>
+                <div id="font-display-chips" class="studio-chip-strip"></div>
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="flex items-center justify-between gap-2">
+                  <button id="btn-upload-custom-font" type="button" class="tap-ios flex-1 py-2 px-3 rounded-full text-[13px] font-semibold text-white text-center" style="background: var(--energy);">
+                    Import .OTF / .TTF / .WOFF2
+                  </button>
+                  <input id="input-custom-font-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/octet-stream" class="hidden" />
+                </div>
+                <div id="custom-fonts-list" class="flex flex-wrap gap-1.5 hidden"></div>
+              </div>
+            </div>
+            <p data-suggestion="true" class="ios-section-footer">Custom .otf / .ttf fonts are stored locally in IndexedDB and apply immediately</p>
+          </div>
+
+          <!-- Global Typography Controls -->
+          <div class="adv-section">
+            <div class="ios-section-header">Global Typography</div>
+            <div class="ios-card overflow-hidden">
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Global Size Scale</span><span id="val-font-scale" class="studio-row-val">100%</span></div>
+                <input id="slider-font-scale" type="range" min="80" max="125" step="1" value="100" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Global Thickness Offset</span><span id="val-font-weight-off" class="studio-row-val">0</span></div>
+                <input id="slider-font-weight-off" type="range" min="-200" max="200" step="25" value="0" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Global Letter Spacing</span><span id="val-font-tracking" class="studio-row-val">0.000em</span></div>
+                <input id="slider-font-tracking" type="range" min="-0.05" max="0.10" step="0.005" value="0" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Line Height Scale</span><span id="val-font-lh" class="studio-row-val">1.00x</span></div>
+                <input id="slider-font-lh" type="range" min="0.85" max="1.35" step="0.05" value="1.00" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="adv-sub-list">
+                <button id="toggle-font-tabular" type="button" role="switch" aria-checked="true" class="adv-switch-row is-on">
+                  <span class="adv-switch-label">Tabular Numerals</span>
+                  <span class="ios-switch" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+                </button>
+                <button id="toggle-font-synth-bold" type="button" role="switch" aria-checked="false" class="adv-switch-row">
+                  <span class="adv-switch-label">Synthetic Bold (Single-Weight TTF)</span>
+                  <span class="ios-switch" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+                </button>
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Font Smoothing</span><span id="val-font-smooth" class="studio-row-val">Antialiased</span></div>
+                <div id="font-smooth-segmented" class="grid grid-cols-3 ios-segmented">
+                  <span id="seg-indicator-font-smooth" class="ios-seg-indicator" style="width: calc((100% - 6px) / 3);"></span>
+                  <button type="button" data-font-smooth="antialiased" class="btn-font-smooth seg-active tap-ios py-1.5 rounded-full text-[12px] font-semibold">Smooth</button>
+                  <button type="button" data-font-smooth="auto" class="btn-font-smooth seg-inactive tap-ios py-1.5 rounded-full text-[12px] font-semibold">Auto</button>
+                  <button type="button" data-font-smooth="crisp" class="btn-font-smooth seg-inactive tap-ios py-1.5 rounded-full text-[12px] font-semibold">Crisp</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Per-Element Granular Tuning -->
+          <div class="adv-section">
+            <div class="ios-section-header">Per-Element Tuning</div>
+            <div class="ios-card overflow-hidden">
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Target Surface</span><span id="val-font-target-name" class="studio-row-val">Hero Numbers</span></div>
+                <div id="font-target-chips" class="studio-chip-strip"></div>
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Weight / Thickness</span><span id="val-el-weight" class="studio-row-val">600</span></div>
+                <input id="slider-el-weight" type="range" min="100" max="900" step="25" value="600" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Size Offset</span><span id="val-el-size" class="studio-row-val">0px</span></div>
+                <input id="slider-el-size" type="range" min="-6" max="12" step="0.5" value="0" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Letter Spacing</span><span id="val-el-track" class="studio-row-val">-0.030em</span></div>
+                <input id="slider-el-track" type="range" min="-0.06" max="0.14" step="0.005" value="-0.03" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Opacity</span><span id="val-el-opacity" class="studio-row-val">100%</span></div>
+                <input id="slider-el-opacity" type="range" min="30" max="100" step="2" value="100" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Text Case</span></div>
+                <div id="font-case-segmented" class="grid grid-cols-4 ios-segmented">
+                  <span id="seg-indicator-font-case" class="ios-seg-indicator" style="width: calc((100% - 6px) / 4);"></span>
+                  <button type="button" data-font-case="none" class="btn-font-case seg-active tap-ios py-1.5 rounded-full text-[11px] font-semibold">Default</button>
+                  <button type="button" data-font-case="capitalize" class="btn-font-case seg-inactive tap-ios py-1.5 rounded-full text-[11px] font-semibold">Title</button>
+                  <button type="button" data-font-case="uppercase" class="btn-font-case seg-inactive tap-ios py-1.5 rounded-full text-[11px] font-semibold">UPPER</button>
+                  <button type="button" data-font-case="lowercase" class="btn-font-case seg-inactive tap-ios py-1.5 rounded-full text-[11px] font-semibold">lower</button>
+                </div>
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Custom Text Colour</span><button id="btn-el-color-auto" type="button" class="tap-ios text-[11px] font-semibold" style="color: var(--energy);">Reset Auto</button></div>
+                <div class="studio-color-row">
+                  <input id="input-el-color" type="color" value="#007AFF" aria-label="Custom element text colour" class="studio-color-input" />
+                  <div id="el-color-swatches" class="flex items-center gap-1.5 flex-wrap"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accent Colours -->
+          <div class="adv-section">
+            <div class="ios-section-header">Accent Palette</div>
+            <div class="ios-card overflow-hidden">
+              <div class="studio-row">
+                <div class="grid grid-cols-4 gap-2 text-center">
+                  <label class="flex flex-col items-center gap-1 text-[11px] font-medium txt-secondary">
+                    <input id="input-accent-energy" type="color" value="#007AFF" class="studio-color-input" />
+                    <span>Primary</span>
+                  </label>
+                  <label class="flex flex-col items-center gap-1 text-[11px] font-medium txt-secondary">
+                    <input id="input-accent-protein" type="color" value="#34C759" class="studio-color-input" />
+                    <span>Protein</span>
+                  </label>
+                  <label class="flex flex-col items-center gap-1 text-[11px] font-medium txt-secondary">
+                    <input id="input-accent-carbs" type="color" value="#FF9500" class="studio-color-input" />
+                    <span>Carbs</span>
+                  </label>
+                  <label class="flex flex-col items-center gap-1 text-[11px] font-medium txt-secondary">
+                    <input id="input-accent-fats" type="color" value="#FFCC00" class="studio-color-input" />
+                    <span>Fat</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="adv-section">
+            <button id="btn-reset-font-studio" type="button" class="studio-reset-btn tap-ios">Reset Typography Defaults</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: MOTION & PHYSICS STUDIO -->
+        <div id="adv-panel-motion" class="adv-tab-panel hidden" role="tabpanel" data-adv-panel="motion">
+          <!-- Interactive Multi-Axis Elasticity Sandbox -->
+          <div class="adv-section">
+            <div class="ios-section-header">Live Physics Sandbox</div>
+            <div class="ios-card px-3 py-3 space-y-2">
+              <div id="motion-sandbox-stage" class="studio-sandbox-stage">
+                <div id="motion-sandbox-pill" class="studio-sandbox-pill">Drag X &amp; Y to Test</div>
+              </div>
+              <div id="val-sandbox-telemetry" class="text-[11px] font-medium txt-tertiary text-center tabular-nums">tx 0.0px &middot; ty 0.0px &middot; sx 1.000 &middot; sy 1.000</div>
+            </div>
+          </div>
+
+          <!-- Global Speed & Custom Bezier Curve -->
+          <div class="adv-section">
+            <div class="ios-section-header">Speed &amp; Easing Curve</div>
+            <div class="ios-card overflow-hidden">
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Global Speed</span><span id="val-anim-speed" class="studio-row-val">1.00x</span></div>
+                <input id="slider-anim-speed" type="range" min="0.25" max="2.50" step="0.05" value="1.00" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Curve Preset</span><span id="val-anim-curve-name" class="studio-row-val">iOS Silk</span></div>
+                <div id="anim-curve-chips" class="studio-chip-strip"></div>
+              </div>
+              <div class="studio-bezier-wrap">
+                <svg id="svg-bezier-preview" class="studio-bezier-svg" viewBox="-8 -14 116 128" aria-hidden="true">
+                  <rect x="0" y="0" width="100" height="100" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" />
+                  <line id="bez-h1" x1="0" y1="100" x2="22" y2="0" stroke="var(--energy)" stroke-opacity="0.45" stroke-width="1.2" />
+                  <line id="bez-h2" x1="100" y1="0" x2="36" y2="0" stroke="var(--carbs)" stroke-opacity="0.45" stroke-width="1.2" />
+                  <path id="bez-path" d="M 0 100 C 22 0, 36 0, 100 0" fill="none" stroke="var(--energy)" stroke-width="2.6" stroke-linecap="round" />
+                  <circle id="bez-p1" cx="22" cy="0" r="3.5" fill="var(--energy)" />
+                  <circle id="bez-p2" cx="36" cy="0" r="3.5" fill="var(--carbs)" />
+                </svg>
+                <div class="flex-1 space-y-2">
+                  <div id="studio-curve-track" class="studio-curve-track" title="Tap to preview easing">
+                    <div id="studio-curve-dot" class="studio-curve-dot"></div>
+                  </div>
+                  <div id="val-bezier-str" class="text-[11px] font-medium txt-tertiary tabular-nums text-center">cubic-bezier(0.22, 1.00, 0.36, 1.00)</div>
+                </div>
+              </div>
+              <div class="studio-row" style="padding-top:4px;">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <div class="studio-row-head"><span>X1</span><span id="val-bez-x1" class="studio-row-val">0.22</span></div>
+                    <input id="slider-bez-x1" type="range" min="0" max="1" step="0.01" value="0.22" class="ios-slider mt-1" />
+                  </div>
+                  <div>
+                    <div class="studio-row-head"><span>Y1</span><span id="val-bez-y1" class="studio-row-val">1.00</span></div>
+                    <input id="slider-bez-y1" type="range" min="-0.40" max="1.50" step="0.02" value="1.00" class="ios-slider mt-1" />
+                  </div>
+                  <div>
+                    <div class="studio-row-head"><span>X2</span><span id="val-bez-x2" class="studio-row-val">0.36</span></div>
+                    <input id="slider-bez-x2" type="range" min="0" max="1" step="0.01" value="0.36" class="ios-slider mt-1" />
+                  </div>
+                  <div>
+                    <div class="studio-row-head"><span>Y2</span><span id="val-bez-y2" class="studio-row-val">1.00</span></div>
+                    <input id="slider-bez-y2" type="range" min="-0.40" max="1.50" step="0.02" value="1.00" class="ios-slider mt-1" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-Axis Elasticity Tuning -->
+          <div class="adv-section">
+            <div class="ios-section-header">Multi-Axis Elasticity</div>
+            <div class="ios-card overflow-hidden">
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Elastic Control</span><span id="val-elastic-target" class="studio-row-val">Floating Tab Bar</span></div>
+                <div id="elastic-target-chips" class="studio-chip-strip"></div>
+              </div>
+              <div class="ios-divider"></div>
+              <button id="toggle-link-fabs" type="button" role="switch" aria-checked="true" class="adv-switch-row is-on">
+                <span class="adv-switch-label">Sync Tab Bar &amp; Isolated FAB</span>
+                <span class="ios-switch" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+              </button>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Horizontal Travel (Max X)</span><span id="val-el-maxTx" class="studio-row-val">10px</span></div>
+                <input id="slider-el-maxTx" type="range" min="0" max="36" step="0.5" value="10" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Vertical Travel (Max Y)</span><span id="val-el-maxTy" class="studio-row-val">6px</span></div>
+                <input id="slider-el-maxTy" type="range" min="0" max="28" step="0.5" value="6" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Horizontal Resistance (X)</span><span id="val-el-coeffX" class="studio-row-val">0.22</span></div>
+                <input id="slider-el-coeffX" type="range" min="0.04" max="0.60" step="0.01" value="0.22" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Vertical Resistance (Y)</span><span id="val-el-coeffY" class="studio-row-val">0.16</span></div>
+                <input id="slider-el-coeffY" type="range" min="0.04" max="0.60" step="0.01" value="0.16" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Horizontal Stretch</span><span id="val-el-stretchX" class="studio-row-val">0.0046</span></div>
+                <input id="slider-el-stretchX" type="range" min="0" max="0.016" step="0.0002" value="0.0046" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Vertical Stretch</span><span id="val-el-stretchY" class="studio-row-val">0.0028</span></div>
+                <input id="slider-el-stretchY" type="range" min="0" max="0.016" step="0.0002" value="0.0028" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Cross-Axis Squash</span><span id="val-el-squash" class="studio-row-val">0.36</span></div>
+                <input id="slider-el-squash" type="range" min="0" max="0.80" step="0.02" value="0.36" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Origin Anchor Shift</span><span id="val-el-origin" class="studio-row-val">44%</span></div>
+                <input id="slider-el-origin" type="range" min="0" max="60" step="2" value="44" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Rebound Duration</span><span id="val-el-rebound" class="studio-row-val">460ms</span></div>
+                <input id="slider-el-rebound" type="range" min="160" max="760" step="10" value="460" class="ios-slider" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Overscroll Spring Physics -->
+          <div class="adv-section">
+            <div class="ios-section-header">Overscroll Spring Physics</div>
+            <div class="ios-card overflow-hidden">
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Max Pull Stretch</span><span id="val-os-max" class="studio-row-val">96px</span></div>
+                <input id="slider-os-max" type="range" min="20" max="160" step="2" value="96" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Rubber Band Pull</span><span id="val-os-rubber" class="studio-row-val">0.55</span></div>
+                <input id="slider-os-rubber" type="range" min="0.20" max="0.85" step="0.01" value="0.55" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Spring Stiffness</span><span id="val-os-stiff" class="studio-row-val">290</span></div>
+                <input id="slider-os-stiff" type="range" min="120" max="520" step="10" value="290" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Spring Damping</span><span id="val-os-damp" class="studio-row-val">24</span></div>
+                <input id="slider-os-damp" type="range" min="12" max="48" step="1" value="24" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Page Stretch Scale</span><span id="val-os-scale" class="studio-row-val">1.8%</span></div>
+                <input id="slider-os-scale" type="range" min="0" max="4.0" step="0.1" value="1.8" class="ios-slider" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Predictive Back & Sheet Timings -->
+          <div class="adv-section">
+            <div class="ios-section-header">Predictive Back &amp; Sheets</div>
+            <div class="ios-card overflow-hidden">
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Back Downward Travel</span><span id="val-pb-down" class="studio-row-val">116px</span></div>
+                <input id="slider-pb-down" type="range" min="40" max="220" step="4" value="116" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Back Shrink Scale</span><span id="val-pb-shrink" class="studio-row-val">7.5%</span></div>
+                <input id="slider-pb-shrink" type="range" min="0" max="18" step="0.5" value="7.5" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Back Curve Power</span><span id="val-pb-ease" class="studio-row-val">1.45</span></div>
+                <input id="slider-pb-ease" type="range" min="1.00" max="2.50" step="0.05" value="1.45" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Sheet Open / Close</span><span id="val-sh-speed" class="studio-row-val">440ms</span></div>
+                <input id="slider-sh-speed" type="range" min="180" max="760" step="10" value="440" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Tab Bar Hide / Show</span><span id="val-tab-speed" class="studio-row-val">560ms</span></div>
+                <input id="slider-tab-speed" type="range" min="220" max="860" step="10" value="560" class="ios-slider" />
+              </div>
+              <div class="ios-divider"></div>
+              <div class="studio-row">
+                <div class="studio-row-head"><span>Page Swipe Settle</span><span id="val-page-speed" class="studio-row-val">420ms</span></div>
+                <input id="slider-page-speed" type="range" min="180" max="720" step="10" value="420" class="ios-slider" />
+              </div>
+            </div>
+          </div>
+
+          <div class="adv-section">
+            <button id="btn-reset-anim-studio" type="button" class="studio-reset-btn tap-ios">Reset Animation Defaults</button>
+          </div>
+        </div>
+
+        <!-- TAB 4: GESTURES -->
         <div id="adv-panel-gestures" class="adv-tab-panel hidden" role="tabpanel" data-adv-panel="gestures">
           <div class="adv-section">
             <div class="ios-section-header">Interactions</div>
@@ -4488,11 +5039,13 @@
       </div>
 
       <div class="adv-tabs-wrap shrink-0">
-        <div id="adv-tab-segmented" class="grid grid-cols-3 ios-segmented" role="tablist" aria-label="Preference categories">
-          <span id="seg-indicator-adv-tab" class="ios-seg-indicator" style="width: calc((100% - 6px) / 3);"></span>
-          <button type="button" role="tab" aria-selected="true" data-adv-tab="visual" class="btn-adv-tab seg-active tap-ios py-2 rounded-full text-[13px] font-semibold">Visual</button>
-          <button type="button" role="tab" aria-selected="false" data-adv-tab="gestures" class="btn-adv-tab seg-inactive tap-ios py-2 rounded-full text-[13px] font-semibold">Gestures</button>
-          <button type="button" role="tab" aria-selected="false" data-adv-tab="layout" class="btn-adv-tab seg-inactive tap-ios py-2 rounded-full text-[13px] font-semibold">Layout</button>
+        <div id="adv-tab-segmented" class="grid grid-cols-5 ios-segmented" role="tablist" aria-label="Preference categories">
+          <span id="seg-indicator-adv-tab" class="ios-seg-indicator" style="width: calc((100% - 6px) / 5);"></span>
+          <button type="button" role="tab" aria-selected="true" data-adv-tab="visual" class="btn-adv-tab seg-active tap-ios py-2 px-0.5 rounded-full text-[11.5px] font-semibold truncate">Visual</button>
+          <button type="button" role="tab" aria-selected="false" data-adv-tab="fonts" class="btn-adv-tab seg-inactive tap-ios py-2 px-0.5 rounded-full text-[11.5px] font-semibold truncate">Fonts</button>
+          <button type="button" role="tab" aria-selected="false" data-adv-tab="motion" class="btn-adv-tab seg-inactive tap-ios py-2 px-0.5 rounded-full text-[11.5px] font-semibold truncate">Motion</button>
+          <button type="button" role="tab" aria-selected="false" data-adv-tab="gestures" class="btn-adv-tab seg-inactive tap-ios py-2 px-0.5 rounded-full text-[11.5px] font-semibold truncate">Gestures</button>
+          <button type="button" role="tab" aria-selected="false" data-adv-tab="layout" class="btn-adv-tab seg-inactive tap-ios py-2 px-0.5 rounded-full text-[11.5px] font-semibold truncate">Layout</button>
         </div>
       </div>
     </div>
@@ -4610,7 +5163,7 @@
         'linear-gradient(135deg, #48484A 0%, #1C1C1E 100%)',
       ];
       const AVATAR_SOLIDS = ['#007AFF', '#34C759', '#FF3B30', '#AF52DE', '#FF9F0A', '#48484A'];
-      const ADV_TABS = ['visual', 'gestures', 'layout'];
+      const ADV_TABS = ['visual', 'fonts', 'motion', 'gestures', 'layout'];
 
       const GOAL_MODES = ['deficit', 'maintain', 'surplus'];
       const THEME_MODES = ['system', 'light', 'dark'];
@@ -4634,6 +5187,206 @@
         compactDensity: false,
         highContrast: false,
       };
+      const FONT_ELEMENTS_META = [
+        { key: 'hero',        label: 'Hero Numbers',      defWeight: 600, defTrack: -0.03,  defCase: 'none' },
+        { key: 'headers',     label: 'Card Headers',      defWeight: 500, defTrack: 0.045,  defCase: 'uppercase' },
+        { key: 'segmented',   label: 'Segmented Bars',    defWeight: 600, defTrack: -0.01,  defCase: 'none' },
+        { key: 'bentoLabels', label: 'Bento & Macros',    defWeight: 600, defTrack: -0.01,  defCase: 'none' },
+        { key: 'bentoNums',   label: 'Bento Numbers',     defWeight: 600, defTrack: -0.02,  defCase: 'none' },
+        { key: 'bodyRows',    label: 'Rows & Labels',     defWeight: 500, defTrack: -0.015, defCase: 'none' },
+        { key: 'suggestions', label: 'Suggestions',       defWeight: 500, defTrack: -0.01,  defCase: 'none' },
+        { key: 'advSettings', label: 'Adv. Settings',     defWeight: 500, defTrack: -0.015, defCase: 'none' },
+        { key: 'tabbar',      label: 'Floating Tab Bar',  defWeight: 600, defTrack: -0.01,  defCase: 'none' },
+      ];
+      const BUILTIN_FONT_FAMILIES = [
+        { id: 'system',    label: 'System',    stack: '"SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif' },
+        { id: 'rounded',   label: 'Rounded',   stack: '"SF Pro Rounded", ui-rounded, "Nunito", system-ui, sans-serif' },
+        { id: 'geometric', label: 'Geometric', stack: '"Inter", "Avenir Next", "Montserrat", system-ui, sans-serif' },
+        { id: 'serif',     label: 'Serif',     stack: '"New York", Georgia, ui-serif, "Times New Roman", serif' },
+        { id: 'mono',      label: 'Mono',      stack: '"SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace' },
+      ];
+      const ANIM_CURVE_PRESETS = {
+        'ios-silk':      { label: 'iOS Silk',      bezier: [0.22, 1.00, 0.36, 1.00] },
+        'spring-bounce': { label: 'Spring Bounce', bezier: [0.22, 1.16, 0.36, 1.00] },
+        'coloros-fluid': { label: 'ColorOS Fluid', bezier: [0.16, 1.08, 0.30, 1.00] },
+        'snappy':        { label: 'Snappy',        bezier: [0.20, 0.90, 0.25, 1.00] },
+        'custom':        { label: 'Custom',        bezier: [0.22, 1.00, 0.36, 1.00] },
+      };
+      const ELASTIC_TARGETS_META = [
+        { key: 'tabbar',    label: 'Floating Tab Bar' },
+        { key: 'fab',       label: 'Isolated FAB' },
+        { key: 'segmented', label: 'Segmented Bars' },
+        { key: 'sliders',   label: 'Sliders' },
+        { key: 'tiles',     label: 'Bento Tiles' },
+        { key: 'biometric', label: 'Biometric Wells' },
+        { key: 'buttons',   label: 'Steppers & Pills' },
+      ];
+
+      function defaultFontStudio() {
+        const elements = {};
+        FONT_ELEMENTS_META.forEach((m) => {
+          elements[m.key] = {
+            weight: m.defWeight,
+            sizeDelta: 0,
+            tracking: m.defTrack,
+            transform: m.defCase,
+            opacity: 100,
+            color: '',
+          };
+        });
+        return {
+          bodyFamily: 'system',
+          displayFamily: 'match',
+          globalScale: 100,
+          weightOffset: 0,
+          globalTracking: 0,
+          globalLineHeight: 1.0,
+          tabularNums: true,
+          smoothing: 'antialiased',
+          syntheticBold: false,
+          accents: { energy: '', protein: '', carbs: '', fats: '' },
+          elements,
+          customFonts: [],
+        };
+      }
+
+      function normalizeFontStudio(raw) {
+        const out = defaultFontStudio();
+        if (!raw || typeof raw !== 'object') return out;
+        if (typeof raw.bodyFamily === 'string' && raw.bodyFamily) out.bodyFamily = raw.bodyFamily;
+        if (typeof raw.displayFamily === 'string' && raw.displayFamily) out.displayFamily = raw.displayFamily;
+        const cl = (v, lo, hi, fb) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : fb);
+        out.globalScale = Math.round(cl(raw.globalScale, 80, 125, 100));
+        out.weightOffset = Math.round(cl(raw.weightOffset, -200, 200, 0) / 25) * 25;
+        out.globalTracking = Number(cl(raw.globalTracking, -0.05, 0.10, 0).toFixed(3));
+        out.globalLineHeight = Number(cl(raw.globalLineHeight, 0.85, 1.35, 1.0).toFixed(2));
+        if (typeof raw.tabularNums === 'boolean') out.tabularNums = raw.tabularNums;
+        if (['antialiased', 'auto', 'crisp'].includes(raw.smoothing)) out.smoothing = raw.smoothing;
+        if (typeof raw.syntheticBold === 'boolean') out.syntheticBold = raw.syntheticBold;
+        if (raw.accents && typeof raw.accents === 'object') {
+          ['energy', 'protein', 'carbs', 'fats'].forEach((k) => {
+            if (typeof raw.accents[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.accents[k])) {
+              out.accents[k] = raw.accents[k];
+            }
+          });
+        }
+        if (raw.elements && typeof raw.elements === 'object') {
+          FONT_ELEMENTS_META.forEach((m) => {
+            const src = raw.elements[m.key];
+            if (!src || typeof src !== 'object') return;
+            const dst = out.elements[m.key];
+            dst.weight = Math.round(cl(src.weight, 100, 900, m.defWeight) / 25) * 25;
+            dst.sizeDelta = Number(cl(src.sizeDelta, -6, 12, 0).toFixed(1));
+            dst.tracking = Number(cl(src.tracking, -0.06, 0.14, m.defTrack).toFixed(3));
+            if (['none', 'capitalize', 'uppercase', 'lowercase'].includes(src.transform)) dst.transform = src.transform;
+            dst.opacity = Math.round(cl(src.opacity, 30, 100, 100));
+            if (typeof src.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(src.color)) dst.color = src.color;
+          });
+        }
+        if (Array.isArray(raw.customFonts)) {
+          out.customFonts = raw.customFonts
+            .filter((f) => f && typeof f.id === 'string' && typeof f.name === 'string')
+            .slice(0, 8)
+            .map((f) => ({ id: f.id, name: f.name.slice(0, 32), ext: String(f.ext || 'ttf').slice(0, 8) }));
+        }
+        return out;
+      }
+
+      function defaultAnimStudio() {
+        return {
+          speedMultiplier: 1.0,
+          curvePreset: 'ios-silk',
+          bezier: [0.22, 1.0, 0.36, 1.0],
+          linkFabs: true,
+          elastic: {
+            tabbar:    { maxTx: 10, maxTy: 6,   coeffX: 0.22, coeffY: 0.16, stretchX: 0.0046, stretchY: 0.0028, crossSquash: 0.36, originShift: 44, reboundMs: 460 },
+            fab:       { maxTx: 10, maxTy: 6,   coeffX: 0.22, coeffY: 0.16, stretchX: 0.0046, stretchY: 0.0028, crossSquash: 0.36, originShift: 44, reboundMs: 460 },
+            segmented: { maxTx: 14, maxTy: 5.5, coeffX: 0.28, coeffY: 0.14, stretchX: 0.0040, stretchY: 0.0030, crossSquash: 0.40, originShift: 44, reboundMs: 460 },
+            sliders:   { maxTx: 11, maxTy: 4.5, coeffX: 0.24, coeffY: 0.13, stretchX: 0.0042, stretchY: 0.0040, crossSquash: 0.28, originShift: 44, reboundMs: 460 },
+            tiles:     { maxTx: 10, maxTy: 5.5, coeffX: 0.16, coeffY: 0.11, stretchX: 0.0038, stretchY: 0.0022, crossSquash: 0.38, originShift: 44, reboundMs: 260 },
+            biometric: { maxTx: 6,  maxTy: 14,  coeffX: 0.12, coeffY: 0.28, stretchX: 0.0024, stretchY: 0.0046, crossSquash: 0.34, originShift: 44, reboundMs: 260 },
+            buttons:   { maxTx: 11, maxTy: 6,   coeffX: 0.32, coeffY: 0.22, stretchX: 0.0090, stretchY: 0.0048, crossSquash: 0.44, originShift: 44, reboundMs: 460 },
+          },
+          overscroll: {
+            maxStretch: 96,
+            rubberCoeff: 0.55,
+            stiffness: 290,
+            damping: 24,
+            stretchScale: 1.8,
+          },
+          predictiveBack: {
+            downTravel: 116,
+            shrinkPct: 7.5,
+            easePower: 1.45,
+          },
+          sheets: {
+            openCloseMs: 440,
+            tabCollapseMs: 560,
+            pageSwipeMs: 420,
+          },
+        };
+      }
+
+      function normalizeAnimStudio(raw) {
+        const out = defaultAnimStudio();
+        if (!raw || typeof raw !== 'object') return out;
+        const cl = (v, lo, hi, fb) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : fb);
+        out.speedMultiplier = Number(cl(raw.speedMultiplier, 0.25, 2.5, 1.0).toFixed(2));
+        if (typeof raw.curvePreset === 'string' && ANIM_CURVE_PRESETS[raw.curvePreset]) {
+          out.curvePreset = raw.curvePreset;
+        }
+        if (Array.isArray(raw.bezier) && raw.bezier.length === 4) {
+          out.bezier = [
+            Number(cl(raw.bezier[0], 0, 1, 0.22).toFixed(2)),
+            Number(cl(raw.bezier[1], -0.4, 1.5, 1.0).toFixed(2)),
+            Number(cl(raw.bezier[2], 0, 1, 0.36).toFixed(2)),
+            Number(cl(raw.bezier[3], -0.4, 1.5, 1.0).toFixed(2)),
+          ];
+        }
+        if (typeof raw.linkFabs === 'boolean') out.linkFabs = raw.linkFabs;
+        if (raw.elastic && typeof raw.elastic === 'object') {
+          ELASTIC_TARGETS_META.forEach((m) => {
+            const src = raw.elastic[m.key];
+            if (!src || typeof src !== 'object') return;
+            const dst = out.elastic[m.key];
+            dst.maxTx = Number(cl(src.maxTx, 0, 36, dst.maxTx).toFixed(1));
+            dst.maxTy = Number(cl(src.maxTy, 0, 28, dst.maxTy).toFixed(1));
+            dst.coeffX = Number(cl(src.coeffX, 0.04, 0.60, dst.coeffX).toFixed(2));
+            dst.coeffY = Number(cl(src.coeffY, 0.04, 0.60, dst.coeffY).toFixed(2));
+            dst.stretchX = Number(cl(src.stretchX, 0, 0.016, dst.stretchX).toFixed(4));
+            dst.stretchY = Number(cl(src.stretchY, 0, 0.016, dst.stretchY).toFixed(4));
+            dst.crossSquash = Number(cl(src.crossSquash, 0, 0.80, dst.crossSquash).toFixed(2));
+            dst.originShift = Math.round(cl(src.originShift, 0, 60, dst.originShift));
+            dst.reboundMs = Math.round(cl(src.reboundMs, 160, 760, dst.reboundMs));
+          });
+        }
+        if (raw.overscroll && typeof raw.overscroll === 'object') {
+          out.overscroll.maxStretch = Math.round(cl(raw.overscroll.maxStretch, 20, 160, 96));
+          out.overscroll.rubberCoeff = Number(cl(raw.overscroll.rubberCoeff, 0.20, 0.85, 0.55).toFixed(2));
+          out.overscroll.stiffness = Math.round(cl(raw.overscroll.stiffness, 120, 520, 290));
+          out.overscroll.damping = Math.round(cl(raw.overscroll.damping, 12, 48, 24));
+          out.overscroll.stretchScale = Number(cl(raw.overscroll.stretchScale, 0, 4.0, 1.8).toFixed(1));
+        }
+        if (raw.predictiveBack && typeof raw.predictiveBack === 'object') {
+          out.predictiveBack.downTravel = Math.round(cl(raw.predictiveBack.downTravel, 40, 220, 116));
+          out.predictiveBack.shrinkPct = Number(cl(raw.predictiveBack.shrinkPct, 0, 18, 7.5).toFixed(1));
+          out.predictiveBack.easePower = Number(cl(raw.predictiveBack.easePower, 1.0, 2.5, 1.45).toFixed(2));
+        }
+        if (raw.sheets && typeof raw.sheets === 'object') {
+          out.sheets.openCloseMs = Math.round(cl(raw.sheets.openCloseMs, 180, 760, 440));
+          out.sheets.tabCollapseMs = Math.round(cl(raw.sheets.tabCollapseMs, 220, 860, 560));
+          out.sheets.pageSwipeMs = Math.round(cl(raw.sheets.pageSwipeMs, 180, 720, 420));
+        }
+        return out;
+      }
+
+      function getElasticCfg(key) {
+        const st = state && state.animStudio && state.animStudio.elastic;
+        if (!st) return defaultAnimStudio().elastic[key] || defaultAnimStudio().elastic.tabbar;
+        if (key === 'fab' && state.animStudio.linkFabs) return st.tabbar || st.fab;
+        return st[key] || st.tabbar;
+      }
+
       const DEFAULT_CARD_ORDER = ['macro-split', 'energy-target', 'activity-level', 'body-weight', 'macro-tuning', 'data-backup'];
       const DEFAULT_HOME_CARD_ORDER = ['intake', 'intake-log', 'meal-chat'];
       const CARD_META = {
@@ -4835,6 +5588,8 @@
         DOM.segAdvTab = byId('seg-indicator-adv-tab');
         DOM.advPanels = {
           visual: byId('adv-panel-visual'),
+          fonts: byId('adv-panel-fonts'),
+          motion: byId('adv-panel-motion'),
           appearance: byId('adv-appearance-list'),
           display: byId('adv-display-list'),
           gestures: byId('adv-panel-gestures'),
@@ -4843,6 +5598,8 @@
           ui: byId('adv-ui-list'),
           pin: byId('adv-pin-list'),
         };
+        DOM.fontStudioStyle = byId('mac-font-studio-style');
+        DOM.animStudioStyle = byId('mac-anim-studio-style');
         DOM.mealChatGrabber = byId('meal-chat-grabber-zone');
         DOM.mealAiConnectWrap = byId('meal-ai-connect-wrap');
         DOM.btnMealConnectPill = byId('btn-meal-connect-pill');
@@ -5371,6 +6128,8 @@
           themeMode: 'system',
           suggestionsEnabled: true,
           ui: Object.assign({}, DEFAULT_UI_PREFS),
+          fontStudio: defaultFontStudio(),
+          animStudio: defaultAnimStudio(),
           todayCardOrder: DEFAULT_CARD_ORDER.slice(),
           homeCardOrder: DEFAULT_HOME_CARD_ORDER.slice(),
           chatBarBottomMigrated: true,
@@ -5407,6 +6166,12 @@
           }
           if (parsed.ui && typeof parsed.ui === 'object') {
             fallback.ui = normalizeUiPrefs(parsed.ui);
+          }
+          if (parsed.fontStudio && typeof parsed.fontStudio === 'object') {
+            fallback.fontStudio = normalizeFontStudio(parsed.fontStudio);
+          }
+          if (parsed.animStudio && typeof parsed.animStudio === 'object') {
+            fallback.animStudio = normalizeAnimStudio(parsed.animStudio);
           }
           // One-time migration so Pin Chat & Pin FAB start enabled by default after upgrade
           if (!parsed.pinChatDefaultMigrated) {
@@ -6090,15 +6855,7 @@
             const overX = rawLeft < 0 ? rawLeft : rawLeft > maxLeft ? rawLeft - maxLeft : 0;
             const pullY = pendingClientY - startY;
             if (allowElastic && (Math.abs(overX) > 0.5 || Math.abs(pullY) > 3)) {
-              const el = computeColorOsElastic2D(overX, pullY, {
-                maxTx: 14,
-                maxTy: 5.5,
-                coeffX: 0.28,
-                coeffY: 0.14,
-                stretchX: 0.0040,
-                stretchY: 0.0030,
-                crossSquash: 0.40,
-              });
+              const el = computeColorOsElastic2D(overX, pullY, getElasticCfg('segmented'));
               container.classList.add('is-overstretching');
               container.style.transformOrigin = `${el.ox.toFixed(1)}% ${el.oy.toFixed(1)}%`;
               container.style.transform = `translate3d(${(el.tx * 0.46).toFixed(2)}px, ${(el.ty * 0.38).toFixed(2)}px, 0) scale(${el.sx.toFixed(4)}, ${el.sy.toFixed(4)})`;
@@ -6294,15 +7051,7 @@
         const applyNavElastic = (oxVal, oyVal) => {
           const allowElastic = !resolveReduceMotion() && (!state.ui || state.ui.overscrollPhysics !== false);
           if (allowElastic && (Math.abs(oxVal) > 0.5 || Math.abs(oyVal) > 1.5)) {
-            const el = computeColorOsElastic2D(oxVal, oyVal, {
-              maxTx: 10,
-              maxTy: 6,
-              coeffX: 0.22,
-              coeffY: 0.16,
-              stretchX: 0.0046,
-              stretchY: 0.0028,
-              crossSquash: 0.36,
-            });
+            const el = computeColorOsElastic2D(oxVal, oyVal, getElasticCfg('tabbar'));
             nav.classList.add('is-overstretching');
             nav.style.transformOrigin = `${el.ox.toFixed(1)}% ${el.oy.toFixed(1)}%`;
             nav.style.transform = `translate3d(${el.tx.toFixed(2)}px, ${el.ty.toFixed(2)}px, 0) scale(${el.sx.toFixed(4)}, ${el.sy.toFixed(4)})`;
@@ -6964,6 +7713,8 @@
             if (panel) panel.classList.toggle('hidden', key !== next);
           });
         }
+        if (next === 'fonts') syncFontStudioUI();
+        if (next === 'motion') syncAnimStudioUI();
         if (DOM.advSettingsBody) {
           DOM.advSettingsBody.scrollTop = 0;
         }
@@ -7036,10 +7787,7 @@
         if (!scroller || !content || scroller.dataset.bounceBound === 'true') return;
         scroller.dataset.bounceBound = 'true';
 
-        const MAX_STRETCH = 96;
-        const RUBBER_COEFF = 0.55;
-        const STIFFNESS = 290;
-        const DAMPING = 24;
+        const getOsCfg = () => (state && state.animStudio && state.animStudio.overscroll) || defaultAnimStudio().overscroll;
 
         let offset = 0;
         let velocity = 0;
@@ -7073,12 +7821,13 @@
           advHoldState = 'idle';
         };
 
-        const rubberBand = (dist) => rubberBandMag(dist, RUBBER_COEFF, MAX_STRETCH);
+        const rubberBand = (dist) => rubberBandMag(dist, getOsCfg().rubberCoeff, getOsCfg().maxStretch);
 
         const invertRubberBand = (off) => {
           const sign = off < 0 ? -1 : 1;
-          const absO = Math.min(MAX_STRETCH - 1, Math.abs(off));
-          return sign * ((absO * MAX_STRETCH) / (RUBBER_COEFF * (MAX_STRETCH - absO)));
+          const os = getOsCfg();
+          const absO = Math.min(os.maxStretch - 1, Math.abs(off));
+          return sign * ((absO * os.maxStretch) / (os.rubberCoeff * (os.maxStretch - absO)));
         };
 
         const applyStretchNow = (val) => {
@@ -7097,7 +7846,8 @@
             content.style.transform = `translate3d(0, ${val.toFixed(2)}px, 0)`;
             return;
           }
-          const stretchScale = 1 + Math.min(0.018, Math.abs(val) * 0.00024);
+          const maxScaleDelta = (getOsCfg().stretchScale || 0) / 100;
+          const stretchScale = 1 + Math.min(maxScaleDelta, Math.abs(val) * (maxScaleDelta / 75));
           content.style.willChange = 'transform';
           content.style.transformOrigin = val > 0 ? 'center top' : 'center bottom';
           content.style.transform = `translate3d(0, ${val.toFixed(2)}px, 0) scaleY(${stretchScale.toFixed(5)})`;
@@ -7142,7 +7892,8 @@
             const dt = Math.min(0.032, Math.max(0.004, (now - lastFrameTime) / 1000));
             lastFrameTime = now;
 
-            const accel = -STIFFNESS * offset - DAMPING * velocity;
+            const os = getOsCfg();
+            const accel = -os.stiffness * offset - os.damping * velocity;
             velocity += accel * dt;
             offset += velocity * dt;
 
@@ -8370,15 +9121,11 @@
           const flushElastic = () => {
             moveRaf = null;
             if (pid === null || !moved) return;
-            const res = computeColorOsElastic2D(lastDx, lastDy, {
-              maxTx: maxPx,
-              maxTy: maxTy,
-              coeffX: coeff,
-              coeffY: coeffY,
-              stretchX: stretchCoeff,
-              stretchY: stretchY,
-              crossSquash: 0.44,
-            });
+            const cfg = opts.studioKey ? getElasticCfg(opts.studioKey) : {
+              maxTx: maxPx, maxTy: maxTy, coeffX: coeff, coeffY: coeffY,
+              stretchX: stretchCoeff, stretchY: stretchY, crossSquash: 0.44,
+            };
+            const res = computeColorOsElastic2D(lastDx, lastDy, cfg);
             el.classList.add('is-elastic-dragging');
             el.style.transformOrigin = `${res.ox.toFixed(1)}% ${res.oy.toFixed(1)}%`;
             el.style.transform = `translate3d(${res.tx.toFixed(2)}px, ${res.ty.toFixed(2)}px, 0) scale(${res.sx.toFixed(4)}, ${res.sy.toFixed(4)})`;
@@ -8482,27 +9229,22 @@
         // 1. Detached Plus / Tick Action Droplet Button (Tuned ColorOS 17 Liquid Droplet Stretch in All Axes)
         if (DOM.btnAddProfile) {
           attachElastic(DOM.btnAddProfile, {
-            maxPx: 10,
-            maxTy: 6,
-            coeff: 0.22,
-            coeffY: 0.16,
-            stretchCoeff: 0.0046,
-            stretchY: 0.0028,
+            studioKey: 'fab',
             capturePointer: true,
             cancelClickDist: 22,
           });
         }
 
         // 2. Separate Plus / Minus & Day Stepper Buttons (Boosted All-Axis Stretch)
-        if (DOM.btnWeightMinus) attachElastic(DOM.btnWeightMinus, { maxPx: 13, coeff: 0.34, stretchCoeff: 0.0105, capturePointer: false });
-        if (DOM.btnWeightPlus) attachElastic(DOM.btnWeightPlus, { maxPx: 13, coeff: 0.34, stretchCoeff: 0.0105, capturePointer: false });
+        if (DOM.btnWeightMinus) attachElastic(DOM.btnWeightMinus, { studioKey: 'buttons', capturePointer: false });
+        if (DOM.btnWeightPlus) attachElastic(DOM.btnWeightPlus, { studioKey: 'buttons', capturePointer: false });
         if (DOM.macroStepBtns) {
           DOM.macroStepBtns.forEach((b) =>
-            attachElastic(b, { maxPx: 10, coeff: 0.32, stretchCoeff: 0.0095, capturePointer: false })
+            attachElastic(b, { studioKey: 'buttons', capturePointer: false })
           );
         }
-        if (DOM.btnLogPrevDay) attachElastic(DOM.btnLogPrevDay, { maxPx: 11, coeff: 0.32, stretchCoeff: 0.0095, capturePointer: true, cancelClickDist: 22 });
-        if (DOM.btnLogNextDay) attachElastic(DOM.btnLogNextDay, { maxPx: 11, coeff: 0.32, stretchCoeff: 0.0095, capturePointer: true, cancelClickDist: 22 });
+        if (DOM.btnLogPrevDay) attachElastic(DOM.btnLogPrevDay, { studioKey: 'buttons', capturePointer: true, cancelClickDist: 22 });
+        if (DOM.btnLogNextDay) attachElastic(DOM.btnLogNextDay, { studioKey: 'buttons', capturePointer: true, cancelClickDist: 22 });
 
         // 3. Primary Pills, Lock Icons, Info Badges & Preference Chips
         if (DOM.btnConfirmAdd) attachElastic(DOM.btnConfirmAdd, { maxPx: 9, coeff: 0.26, stretchCoeff: 0.0042, capturePointer: true, cancelClickDist: 24 });
@@ -8547,15 +9289,7 @@
 
             if (Math.abs(overX) > 0.5 || Math.abs(pullY) > 4) {
               isStretched = true;
-              const res = computeColorOsElastic2D(overX, pullY, {
-                maxTx: 11,
-                maxTy: 4.5,
-                coeffX: 0.24,
-                coeffY: 0.13,
-                stretchX: 0.0042,
-                stretchY: 0.0040,
-                crossSquash: 0.28,
-              });
+              const res = computeColorOsElastic2D(overX, pullY, getElasticCfg('sliders'));
               slider.classList.add('is-overstretching');
               slider.style.transformOrigin = `${res.ox.toFixed(1)}% ${res.oy.toFixed(1)}%`;
               slider.style.transform = `translate3d(${(res.tx * 0.52).toFixed(2)}px, ${(res.ty * 0.38).toFixed(2)}px, 0) scale(${res.sx.toFixed(4)}, ${res.sy.toFixed(4)})`;
@@ -10353,15 +11087,7 @@
 
           if (!resolveReduceMotion() && (!state.ui || state.ui.overscrollPhysics !== false)) {
             const isVerticalWell = axis === 'y' && !isInScroller;
-            const res = computeColorOsElastic2D(pendingDx, pendingDy, {
-              maxTx: isVerticalWell ? 6 : 10,
-              maxTy: isVerticalWell ? 14 : 5.5,
-              coeffX: isVerticalWell ? 0.12 : 0.16,
-              coeffY: isVerticalWell ? 0.28 : 0.11,
-              stretchX: isVerticalWell ? 0.0024 : 0.0038,
-              stretchY: isVerticalWell ? 0.0046 : 0.0022,
-              crossSquash: 0.34,
-            });
+            const res = computeColorOsElastic2D(pendingDx, pendingDy, getElasticCfg(isVerticalWell ? 'biometric' : 'tiles'));
             el.classList.add('is-elastic-dragging');
             el.style.transformOrigin = `${res.ox.toFixed(1)}% ${res.oy.toFixed(1)}%`;
             el.style.transform = `translate3d(${res.tx.toFixed(2)}px, ${res.ty.toFixed(2)}px, 0) scale(${(res.sx * 1.025).toFixed(4)}, ${(res.sy * 1.025).toFixed(4)})`;
@@ -12003,6 +12729,12 @@
                   if (imported.ui && typeof imported.ui === 'object') {
                     state.ui = normalizeUiPrefs(imported.ui);
                   }
+                  if (imported.fontStudio && typeof imported.fontStudio === 'object') {
+                    state.fontStudio = normalizeFontStudio(imported.fontStudio);
+                  }
+                  if (imported.animStudio && typeof imported.animStudio === 'object') {
+                    state.animStudio = normalizeAnimStudio(imported.animStudio);
+                  }
                   if (Array.isArray(imported.todayCardOrder)) {
                     state.todayCardOrder = normalizeCardOrder(imported.todayCardOrder, DEFAULT_CARD_ORDER);
                   }
@@ -12027,6 +12759,8 @@
                 scheduleSave(true);
                 applyTheme();
                 applySuggestionsPreference();
+                applyFontStudio();
+                applyAnimStudio();
                 applyCardOrder();
                 renderNow(true, true);
               } catch (_) {
@@ -12417,7 +13151,7 @@
             if (!target || typeof target.closest !== 'function') return false;
             if (target.closest('#adv-settings-grabber-zone')) return false;
             if (DOM.advSettingsBody && target.closest('#adv-settings-body') && DOM.advSettingsBody.scrollTop > 2) return true;
-            return Boolean(target.closest('.ios-segmented, .adv-switch-row, .adv-hidden-chip, #btn-restore-all-cards'));
+            return Boolean(target.closest('.ios-segmented, .adv-switch-row, .adv-hidden-chip, #btn-restore-all-cards, input, button, .studio-sandbox-stage, .studio-chip-strip, .studio-curve-track'));
           },
           minH: 200,
           fallbackH: 320,
@@ -14589,6 +15323,9 @@
           DOM.scroller.addEventListener('pointercancel', cancelEmptyHold);
         }
         bindPageSwipeTabSwitch();
+        bindPopupEdgeBackGesture();
+        bindFontStudio();
+        bindAnimStudio();
         bindAddSheetVerticalScrub();
         bindAddMetricScrollScrubbing();
       }
@@ -14733,6 +15470,11 @@
             if (e.touches.length !== 1 || shouldIgnoreTarget(e.target)) {
               touchActive = false;
               return;
+            }
+            if (window.MacNative) {
+              const sx0 = e.touches[0].clientX;
+              const ww0 = window.innerWidth || 390;
+              if (sx0 <= 22 || sx0 >= ww0 - 22) return;
             }
             touchActive = true;
             isHorizontalSwipe = false;
@@ -14897,6 +15639,8 @@
       };
 
       let activePredBack = null;
+      let nativePredBackActive = false;
+      let abortEdgeBackGesture = null;
 
       function getPredictiveBackElements(layer) {
         if (layer === 'meal-chat') return { sheet: DOM.mealChatPage, back: DOM.mealChatBackdrop, centered: true };
@@ -14910,34 +15654,29 @@
 
       function resetPredictiveBackVisuals(layer, snapBack = true) {
         if (!layer) return;
-        const clearEl = (el) => {
-          if (!el) return;
-          el.classList.remove('is-scrubbing');
-          el.style.transition = '';
-          el.style.transform = '';
-          el.style.transformOrigin = '';
-          el.style.opacity = '';
-          el.style.borderRadius = '';
-        };
         const pair = getPredictiveBackElements(layer);
         if (pair) {
           if (snapBack) {
-            clearEl(pair.sheet);
-            clearEl(pair.back);
-          } else {
-            // Re-enable CSS transition from the current dragged position so closing glides out smoothly
             if (pair.sheet) {
               pair.sheet.classList.remove('is-scrubbing');
-              void pair.sheet.offsetWidth;
               pair.sheet.style.transition = '';
               pair.sheet.style.transform = '';
               pair.sheet.style.transformOrigin = '';
               pair.sheet.style.opacity = '';
-              pair.sheet.style.borderRadius = '';
             }
             if (pair.back) {
               pair.back.style.transition = '';
               pair.back.style.opacity = '';
+            }
+          } else {
+            // Re-enable CSS transition while keeping current dragged transform until .open is removed
+            if (pair.sheet) {
+              pair.sheet.classList.remove('is-scrubbing');
+              pair.sheet.style.transition = '';
+              void pair.sheet.offsetWidth;
+            }
+            if (pair.back) {
+              pair.back.style.transition = '';
             }
           }
           return;
@@ -14950,7 +15689,7 @@
               clearTimeout(pagerSettleTimer);
               pagerSettleTimer = setTimeout(() => {
                 parkInactivePanel('profile');
-              }, 380);
+              }, 430);
             }
           }
           if (DOM.tabbarLens) {
@@ -14972,7 +15711,11 @@
         }
       }
 
-      window.__macBackStart = function (edge) {
+      window.__macBackStart = function (edge, fromNative = true) {
+        if (fromNative) {
+          nativePredBackActive = true;
+          if (typeof abortEdgeBackGesture === 'function') abortEdgeBackGesture();
+        }
         const layer = getTopPredictiveBackLayer();
         if (!layer) {
           activePredBack = null;
@@ -15010,27 +15753,27 @@
 
       function applyPredictiveBackFrame(rawP) {
         if (!activePredBack) return;
+        const pbCfg = (state && state.animStudio && state.animStudio.predictiveBack) || defaultAnimStudio().predictiveBack;
         const p = Math.max(0, Math.min(1, Number(rawP) || 0));
         activePredBack.progress = p;
-        const eased = 1 - Math.pow(1 - p, 1.45);
+        const eased = 1 - Math.pow(1 - p, pbCfg.easePower || 1.45);
         const { layer, pageStride } = activePredBack;
 
         const pair = getPredictiveBackElements(layer);
         if (pair) {
           if (pair.sheet) {
+            const shrinkRatio = (pbCfg.shrinkPct ?? 7.5) / 100;
             if (layer === 'popover') {
-              const ty = eased * 28;
-              const sc = 1 - eased * 0.08;
+              const ty = eased * Math.max(16, (pbCfg.downTravel || 116) * 0.25);
+              const sc = 1 - eased * shrinkRatio;
               pair.sheet.style.transformOrigin = 'top center';
               pair.sheet.style.transform = `translate3d(-50%, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-              
             } else {
               const baseY = layer === 'meal-chat' ? mealChatCurrentY : 0;
-              const ty = baseY + eased * 116;
-              const sc = 1 - eased * 0.075;
+              const ty = baseY + eased * (pbCfg.downTravel || 116);
+              const sc = 1 - eased * shrinkRatio;
               pair.sheet.style.transformOrigin = 'center bottom';
               pair.sheet.style.transform = `translate3d(-50%, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-              
             }
           }
           if (pair.back) {
@@ -15059,12 +15802,14 @@
       }
 
       window.__macBackProgress = function (rawP, edge) {
-        if (!activePredBack) window.__macBackStart(edge);
+        nativePredBackActive = true;
+        if (!activePredBack) window.__macBackStart(edge, true);
         if (!activePredBack) return;
         applyPredictiveBackFrame(rawP);
       };
 
       window.__macBackCancel = function () {
+        nativePredBackActive = false;
         if (!activePredBack) return;
         const { layer } = activePredBack;
         activePredBack = null;
@@ -15073,6 +15818,7 @@
       };
 
       window.__macBackCommit = function () {
+        nativePredBackActive = false;
         const cur = activePredBack;
         activePredBack = null;
         if (cur) {
@@ -15083,10 +15829,12 @@
           }
           resetPredictiveBackVisuals(cur.layer, false);
         }
-        return window.__macHandleBack();
+        const handled = window.__macHandleBack();
+        syncNativeBackState(true);
+        return handled;
       };
 
-      // In-App Edge-Swipe Predictive Back for Popups & Panels (Works on All Android Versions & Browsers)
+      // In-App Edge-Swipe Predictive Back Fallback for Popups & Panels (Auto-yields when Native Android Predictive Back is active)
       function bindPopupEdgeBackGesture() {
         const shell = DOM.appShell;
         if (!shell || shell.dataset.edgeBackBound === 'true') return;
@@ -15102,6 +15850,12 @@
         let active = false;
         let aborted = false;
 
+        abortEdgeBackGesture = () => {
+          pid = null;
+          active = false;
+          aborted = true;
+        };
+
         const isPopupLayer = (layer) =>
           layer === 'meal-chat' ||
           layer === 'adv-settings' ||
@@ -15111,7 +15865,7 @@
           layer === 'popover';
 
         shell.addEventListener('pointerdown', (e) => {
-          if (!e.isPrimary || activePredBack) return;
+          if (!e.isPrimary || activePredBack || nativePredBackActive) return;
           if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
           const layer = getTopPredictiveBackLayer();
           if (!isPopupLayer(layer)) return;
@@ -15133,7 +15887,7 @@
         }, { capture: true, passive: true });
 
         window.addEventListener('pointermove', (e) => {
-          if (pid === null || e.pointerId !== pid || aborted) return;
+          if (pid === null || e.pointerId !== pid || aborted || nativePredBackActive) return;
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
           const inward = edge === 1 ? -dx : dx;
@@ -15147,7 +15901,7 @@
             }
             if (inward < 10 || inward < Math.abs(dy) * 1.15) return;
             active = true;
-            window.__macBackStart(edge);
+            window.__macBackStart(edge, false);
             haptic(5);
           }
           vx = (e.clientX - lastX) / dt;
@@ -15163,10 +15917,12 @@
           const finalEdge = edge;
           const finalVx = vx;
           const finalP = activePredBack ? activePredBack.progress : 0;
+          const isCancelEv = e && e.type === 'pointercancel';
           pid = null;
           active = false;
           aborted = false;
-          if (!wasActive) return;
+          // If native Android intercepted the edge swipe (pointercancel + nativePredBackActive), do NOT cancel native back!
+          if (!wasActive || nativePredBackActive || isCancelEv) return;
           const inwardVx = finalEdge === 1 ? -finalVx : finalVx;
           if (finalP >= 0.34 || (inwardVx >= 420 && finalP >= 0.14)) {
             haptic(8);
@@ -15213,11 +15969,725 @@
       // =========================================================
       // INITIALIZE APP
       // =========================================================
+
+      // =========================================================
+      // GRANULAR FONT & TYPOGRAPHY STUDIO (WITH INDEXEDDB OTF/TTF)
+      // =========================================================
+      const FONT_DB_NAME = 'MacCustomFontsDB';
+      const FONT_STORE_NAME = 'fonts';
+      const loadedCustomFontIds = new Set();
+      let activeFontTargetKey = 'hero';
+      let fontStyleRaf = null;
+
+      function openFontDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) { reject(new Error('No IndexedDB')); return; }
+          const req = indexedDB.open(FONT_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(FONT_STORE_NAME)) {
+              db.createObjectStore(FONT_STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveCustomFontToDB(id, name, ext, buffer) {
+        const db = await openFontDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(FONT_STORE_NAME, 'readwrite');
+          tx.objectStore(FONT_STORE_NAME).put({ id, name, ext, buffer });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function deleteCustomFontFromDB(id) {
+        try {
+          const db = await openFontDB();
+          await new Promise((resolve) => {
+            const tx = db.transaction(FONT_STORE_NAME, 'readwrite');
+            tx.objectStore(FONT_STORE_NAME).delete(id);
+            tx.oncomplete = resolve;
+            tx.onerror = resolve;
+          });
+        } catch (_) {}
+      }
+
+      async function registerFontFace(id, buffer) {
+        if (!buffer || loadedCustomFontIds.has(id)) return true;
+        try {
+          const face = new FontFace(id, buffer);
+          const loaded = await face.load();
+          document.fonts.add(loaded);
+          loadedCustomFontIds.add(id);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function hydrateCustomFontsFromDB() {
+        try {
+          const db = await openFontDB();
+          const records = await new Promise((resolve, reject) => {
+            const tx = db.transaction(FONT_STORE_NAME, 'readonly');
+            const req = tx.objectStore(FONT_STORE_NAME).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+          if (!state.fontStudio) state.fontStudio = defaultFontStudio();
+          const metaMap = new Map(state.fontStudio.customFonts.map((f) => [f.id, f]));
+          for (let i = 0; i < records.length; i++) {
+            const r = records[i];
+            if (!r || !r.id || !r.buffer) continue;
+            await registerFontFace(r.id, r.buffer);
+            if (!metaMap.has(r.id)) {
+              state.fontStudio.customFonts.push({ id: r.id, name: r.name || 'Custom Font', ext: r.ext || 'ttf' });
+            }
+          }
+          applyFontStudio();
+          if (isAdvSettingsOpen && activeAdvTab === 'fonts') syncFontStudioUI();
+        } catch (_) {}
+      }
+
+      function resolveFontStack(familyId) {
+        if (!familyId || familyId === 'system') return BUILTIN_FONT_FAMILIES[0].stack;
+        const builtin = BUILTIN_FONT_FAMILIES.find((b) => b.id === familyId);
+        if (builtin) return builtin.stack;
+        if (familyId.startsWith('custom_')) {
+          return `"${familyId}", ${BUILTIN_FONT_FAMILIES[0].stack}`;
+        }
+        return BUILTIN_FONT_FAMILIES[0].stack;
+      }
+
+      function applyFontStudio() {
+        if (!DOM.fontStudioStyle) return;
+        const fs = state.fontStudio || (state.fontStudio = defaultFontStudio());
+        const def = defaultFontStudio();
+        const rules = [];
+
+        // Root typography & rendering
+        const bodyStack = resolveFontStack(fs.bodyFamily);
+        const dispStack = fs.displayFamily === 'match' ? bodyStack : resolveFontStack(fs.displayFamily);
+        const synth = fs.syntheticBold ? 'auto' : 'none';
+        const smoothRule =
+          fs.smoothing === 'crisp'
+            ? '-webkit-font-smoothing: none; text-rendering: optimizeSpeed;'
+            : fs.smoothing === 'auto'
+              ? '-webkit-font-smoothing: auto; text-rendering: optimizeLegibility;'
+              : '-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;';
+
+        rules.push(`html { font-synthesis-weight: ${synth}; ${smoothRule} }`);
+        if (fs.bodyFamily !== 'system' || fs.globalTracking !== 0 || fs.globalLineHeight !== 1.0) {
+          rules.push(
+            `html, body { font-family: ${bodyStack};` +
+            (fs.globalTracking !== 0 ? ` letter-spacing: ${(fs.globalTracking - 0.015).toFixed(4)}em;` : '') +
+            (fs.globalLineHeight !== 1.0 ? ` line-height: ${(1.35 * fs.globalLineHeight).toFixed(3)};` : '') +
+            ` }`
+          );
+        }
+        if (fs.displayFamily !== 'match' || fs.bodyFamily !== 'system') {
+          rules.push(`.sf-display { font-family: ${dispStack}; }`);
+        }
+        if (fs.globalScale !== 100) {
+          rules.push(`html { font-size: ${(fs.globalScale).toFixed(0)}%; }`);
+        }
+        if (!fs.tabularNums) {
+          rules.push(`.tabular-nums { font-variant-numeric: normal !important; }`);
+        }
+
+        // Custom Accent Palette overrides
+        const acc = fs.accents || {};
+        const accLines = [];
+        if (acc.energy) accLines.push(`--energy: ${acc.energy}; --tab-active-text: ${acc.energy}; --energy-soft: color-mix(in srgb, ${acc.energy} 14%, transparent);`);
+        if (acc.protein) accLines.push(`--protein: ${acc.protein}; --protein-text: ${acc.protein}; --protein-soft: color-mix(in srgb, ${acc.protein} 15%, transparent);`);
+        if (acc.carbs) accLines.push(`--carbs: ${acc.carbs}; --carbs-text: ${acc.carbs}; --carbs-soft: color-mix(in srgb, ${acc.carbs} 15%, transparent);`);
+        if (acc.fats) accLines.push(`--fats: ${acc.fats}; --fats-fill: ${acc.fats}; --fats-soft: color-mix(in srgb, ${acc.fats} 18%, transparent);`);
+        if (accLines.length) {
+          rules.push(`:root, html.dark { ${accLines.join(' ')} }`);
+        }
+
+        // Per-element granular overrides (only emit changed properties so defaults stay 100% untouched!)
+        const clampW = (w) => Math.max(100, Math.min(900, Math.round((w + (fs.weightOffset || 0)) / 25) * 25));
+        const scalePx = (basePx, delta) => ((basePx + delta) * (fs.globalScale / 100)).toFixed(2) + 'px';
+
+        const emitEl = (key, sel, basePx, isDefaultWeightOverride = false) => {
+          const cur = fs.elements[key];
+          const d = def.elements[key];
+          if (!cur || !d) return;
+          const decls = [];
+          const effW = clampW(cur.weight);
+          if (cur.weight !== d.weight || fs.weightOffset !== 0 || isDefaultWeightOverride) {
+            decls.push(`font-weight: ${effW} !important;`);
+          }
+          if (cur.sizeDelta !== 0 || fs.globalScale !== 100) {
+            decls.push(`font-size: ${scalePx(basePx, cur.sizeDelta)} !important;`);
+          }
+          if (Math.abs(cur.tracking - d.tracking) > 0.0005) {
+            decls.push(`letter-spacing: ${cur.tracking.toFixed(3)}em !important;`);
+          }
+          if (cur.transform !== d.transform) {
+            decls.push(`text-transform: ${cur.transform} !important;`);
+          }
+          if (cur.opacity !== 100) {
+            decls.push(`opacity: ${(cur.opacity / 100).toFixed(2)} !important;`);
+          }
+          if (cur.color) {
+            decls.push(`color: ${cur.color} !important;`);
+          }
+          if (decls.length) rules.push(`${sel} { ${decls.join(' ')} }`);
+        };
+
+        emitEl('hero', '#input-intake-kcal, #val-target-kcal, #input-weight-direct, #font-prev-hero', 42);
+        emitEl('headers', '.ios-section-header, #adv-settings-sheet .ios-section-header', 11.5);
+        emitEl('segmented', '.ios-segmented > button', 13);
+        emitEl('bentoLabels', '.intake-tile > div:first-child, .log-macro-cell > div:first-child, [data-card-id="macro-split"] .grid > div > div:first-child, #font-prev-bento', 11);
+        emitEl('bentoNums', '.intake-tile input, .log-macro-cell .sf-display, [data-card-id="macro-split"] .sf-display', 20);
+        emitEl('bodyRows', '.ios-card .text-\[15px\], #btn-toggle-advanced-macros > span, #btn-toggle-log-week > span, #font-prev-body', 14);
+        emitEl('suggestions', '.ios-section-footer, #adv-settings-sheet .ios-section-footer, [data-suggestion="true"], #font-prev-sugg', 12);
+        emitEl('advSettings', '.adv-switch-label', 15);
+        emitEl('tabbar', '#floating-nav .nav-btn > span', 11);
+
+        DOM.fontStudioStyle.textContent = rules.join('\n');
+      }
+
+      function scheduleFontStudioApply() {
+        if (fontStyleRaf !== null) return;
+        fontStyleRaf = requestAnimationFrame(() => {
+          fontStyleRaf = null;
+          applyFontStudio();
+        });
+      }
+
+      const FONT_COLOR_SWATCHES = ['#000000', '#FFFFFF', '#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE', '#8E8E93'];
+
+      function syncFontStudioUI() {
+        const fs = state.fontStudio || (state.fontStudio = defaultFontStudio());
+        const byId = (id) => document.getElementById(id);
+
+        // Family chips (Body + Display)
+        const allFams = [
+          ...BUILTIN_FONT_FAMILIES.map((b) => ({ id: b.id, label: b.label })),
+          ...(fs.customFonts || []).map((f) => ({ id: f.id, label: f.name })),
+        ];
+        const bodyWrap = byId('font-body-chips');
+        if (bodyWrap) {
+          bodyWrap.innerHTML = allFams
+            .map((f) => `<button type="button" data-body-font="${escapeHtml(f.id)}" class="studio-chip tap-ios${fs.bodyFamily === f.id ? ' is-active' : ''}">${escapeHtml(f.label)}</button>`)
+            .join('');
+        }
+        const dispWrap = byId('font-display-chips');
+        if (dispWrap) {
+          const dispFams = [{ id: 'match', label: 'Match Body' }, ...allFams];
+          dispWrap.innerHTML = dispFams
+            .map((f) => `<button type="button" data-disp-font="${escapeHtml(f.id)}" class="studio-chip tap-ios${fs.displayFamily === f.id ? ' is-active' : ''}">${escapeHtml(f.label)}</button>`)
+            .join('');
+        }
+        const bodyLabel = (allFams.find((f) => f.id === fs.bodyFamily) || allFams[0]).label;
+        const dispLabel = fs.displayFamily === 'match' ? 'Match Body' : ((allFams.find((f) => f.id === fs.displayFamily) || { label: 'Match Body' }).label);
+        setText(byId('val-font-body-name'), bodyLabel);
+        setText(byId('val-font-display-name'), dispLabel);
+
+        // Uploaded custom fonts pills
+        const cfList = byId('custom-fonts-list');
+        if (cfList) {
+          const list = fs.customFonts || [];
+          cfList.classList.toggle('hidden', list.length === 0);
+          cfList.innerHTML = list
+            .map((f) => `<span class="studio-font-pill"><span>${escapeHtml(f.name)} <span class="txt-tertiary uppercase text-[10px]">.${escapeHtml(f.ext)}</span></span><button type="button" data-del-custom-font="${escapeHtml(f.id)}" aria-label="Remove font" class="tap-ios txt-tertiary font-bold">&times;</button></span>`)
+            .join('');
+        }
+
+        // Global sliders & switches
+        const setSl = (slId, valId, v, txt, color = 'var(--energy)') => {
+          const sl = byId(slId);
+          if (sl) { sl.value = String(v); paintSliderTrack(sl, color); }
+          setText(byId(valId), txt);
+        };
+        setSl('slider-font-scale', 'val-font-scale', fs.globalScale, `${fs.globalScale}%`);
+        setSl('slider-font-weight-off', 'val-font-weight-off', fs.weightOffset, fs.weightOffset > 0 ? `+${fs.weightOffset}` : String(fs.weightOffset));
+        setSl('slider-font-tracking', 'val-font-tracking', fs.globalTracking, `${fs.globalTracking >= 0 ? '+' : ''}${fs.globalTracking.toFixed(3)}em`);
+        setSl('slider-font-lh', 'val-font-lh', fs.globalLineHeight, `${fs.globalLineHeight.toFixed(2)}x`);
+
+        const swTab = byId('toggle-font-tabular');
+        if (swTab) { swTab.classList.toggle('is-on', fs.tabularNums); swTab.setAttribute('aria-checked', fs.tabularNums ? 'true' : 'false'); }
+        const swSyn = byId('toggle-font-synth-bold');
+        if (swSyn) { swSyn.classList.toggle('is-on', fs.syntheticBold); swSyn.setAttribute('aria-checked', fs.syntheticBold ? 'true' : 'false'); }
+
+        const smoothModes = ['antialiased', 'auto', 'crisp'];
+        document.querySelectorAll('.btn-font-smooth').forEach((b) => {
+          const act = b.dataset.fontSmooth === fs.smoothing;
+          b.classList.toggle('seg-active', act);
+          b.classList.toggle('seg-inactive', !act);
+        });
+        positionSegmentedIndicator(byId('seg-indicator-font-smooth'), 3, smoothModes.indexOf(fs.smoothing));
+        setText(byId('val-font-smooth'), fs.smoothing === 'crisp' ? 'Crisp' : fs.smoothing === 'auto' ? 'Auto' : 'Smooth');
+
+        // Per-element target chips
+        const tgtWrap = byId('font-target-chips');
+        if (tgtWrap) {
+          tgtWrap.innerHTML = FONT_ELEMENTS_META
+            .map((m) => `<button type="button" data-font-target="${m.key}" class="studio-chip tap-ios${activeFontTargetKey === m.key ? ' is-active' : ''}">${m.label}</button>`)
+            .join('');
+        }
+        const meta = FONT_ELEMENTS_META.find((m) => m.key === activeFontTargetKey) || FONT_ELEMENTS_META[0];
+        const elCfg = fs.elements[meta.key];
+        setText(byId('val-font-target-name'), meta.label);
+        setSl('slider-el-weight', 'val-el-weight', elCfg.weight, String(elCfg.weight));
+        setSl('slider-el-size', 'val-el-size', elCfg.sizeDelta, `${elCfg.sizeDelta > 0 ? '+' : ''}${elCfg.sizeDelta}px`);
+        setSl('slider-el-track', 'val-el-track', elCfg.tracking, `${elCfg.tracking >= 0 ? '+' : ''}${elCfg.tracking.toFixed(3)}em`);
+        setSl('slider-el-opacity', 'val-el-opacity', elCfg.opacity, `${elCfg.opacity}%`);
+
+        const caseModes = ['none', 'capitalize', 'uppercase', 'lowercase'];
+        document.querySelectorAll('.btn-font-case').forEach((b) => {
+          const act = b.dataset.fontCase === elCfg.transform;
+          b.classList.toggle('seg-active', act);
+          b.classList.toggle('seg-inactive', !act);
+        });
+        positionSegmentedIndicator(byId('seg-indicator-font-case'), 4, caseModes.indexOf(elCfg.transform));
+
+        const inpColor = byId('input-el-color');
+        if (inpColor && elCfg.color) inpColor.value = elCfg.color;
+        const swWrap = byId('el-color-swatches');
+        if (swWrap) {
+          swWrap.innerHTML = FONT_COLOR_SWATCHES
+            .map((hex) => `<button type="button" data-el-swatch="${hex}" aria-label="Color ${hex}" class="studio-swatch${elCfg.color.toLowerCase() === hex.toLowerCase() ? ' is-active' : ''}" style="background:${hex};"></button>`)
+            .join('');
+        }
+
+        // Accent color inputs
+        const acc = fs.accents || {};
+        const accDefaults = { energy: '#007AFF', protein: '#34C759', carbs: '#FF9500', fats: '#FFCC00' };
+        ['energy', 'protein', 'carbs', 'fats'].forEach((k) => {
+          const inp = byId(`input-accent-${k}`);
+          if (inp) inp.value = acc[k] || accDefaults[k];
+        });
+      }
+
+      function bindFontStudio() {
+        const panel = DOM.advPanels && DOM.advPanels.fonts;
+        if (!panel || panel.dataset.studioBound === 'true') return;
+        panel.dataset.studioBound = 'true';
+        const byId = (id) => document.getElementById(id);
+
+        // Delegated chips
+        panel.addEventListener('click', async (e) => {
+          const fs = state.fontStudio || (state.fontStudio = defaultFontStudio());
+          const bFont = e.target.closest('[data-body-font]');
+          if (bFont) {
+            fs.bodyFamily = bFont.dataset.bodyFont;
+            scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(6);
+            return;
+          }
+          const dFont = e.target.closest('[data-disp-font]');
+          if (dFont) {
+            fs.displayFamily = dFont.dataset.dispFont;
+            scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(6);
+            return;
+          }
+          const delF = e.target.closest('[data-del-custom-font]');
+          if (delF) {
+            const id = delF.dataset.delCustomFont;
+            fs.customFonts = (fs.customFonts || []).filter((f) => f.id !== id);
+            if (fs.bodyFamily === id) fs.bodyFamily = 'system';
+            if (fs.displayFamily === id) fs.displayFamily = 'match';
+            await deleteCustomFontFromDB(id);
+            scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(8);
+            return;
+          }
+          const tgt = e.target.closest('[data-font-target]');
+          if (tgt) {
+            activeFontTargetKey = tgt.dataset.fontTarget;
+            syncFontStudioUI(); haptic(6);
+            return;
+          }
+          const sw = e.target.closest('[data-el-swatch]');
+          if (sw) {
+            fs.elements[activeFontTargetKey].color = sw.dataset.elSwatch;
+            scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(6);
+            return;
+          }
+        });
+
+        // Custom OTF/TTF upload
+        const btnUp = byId('btn-upload-custom-font');
+        const inpUp = byId('input-custom-font-file');
+        if (btnUp && inpUp) {
+          btnUp.addEventListener('click', () => { inpUp.click(); haptic(6); });
+          inpUp.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            try {
+              const buf = await file.arrayBuffer();
+              const baseName = file.name.replace(/\.[^.]+$/, '').slice(0, 26) || 'Custom Font';
+              const ext = (file.name.split('.').pop() || 'ttf').toLowerCase().slice(0, 8);
+              const id = `custom_${Date.now()}`;
+              const ok = await registerFontFace(id, buf);
+              if (!ok) { haptic(14); return; }
+              await saveCustomFontToDB(id, baseName, ext, buf);
+              const fs = state.fontStudio || (state.fontStudio = defaultFontStudio());
+              fs.customFonts.push({ id, name: baseName, ext });
+              fs.bodyFamily = id;
+              scheduleSave(true);
+              applyFontStudio();
+              syncFontStudioUI();
+              haptic(12);
+            } catch (_) {}
+          });
+        }
+
+        // Global sliders
+        const bindSl = (id, onVal) => {
+          const sl = byId(id);
+          if (!sl) return;
+          sl.addEventListener('input', () => {
+            onVal(parseFloat(sl.value));
+            paintSliderTrack(sl, 'var(--energy)');
+            scheduleFontStudioApply();
+            scheduleSave();
+          });
+        };
+        bindSl('slider-font-scale', (v) => { state.fontStudio.globalScale = Math.round(v); setText(byId('val-font-scale'), `${Math.round(v)}%`); });
+        bindSl('slider-font-weight-off', (v) => { state.fontStudio.weightOffset = Math.round(v); setText(byId('val-font-weight-off'), v > 0 ? `+${Math.round(v)}` : String(Math.round(v))); });
+        bindSl('slider-font-tracking', (v) => { state.fontStudio.globalTracking = Number(v.toFixed(3)); setText(byId('val-font-tracking'), `${v >= 0 ? '+' : ''}${v.toFixed(3)}em`); });
+        bindSl('slider-font-lh', (v) => { state.fontStudio.globalLineHeight = Number(v.toFixed(2)); setText(byId('val-font-lh'), `${v.toFixed(2)}x`); });
+
+        // Global switches & smoothing
+        const swTab = byId('toggle-font-tabular');
+        if (swTab) swTab.addEventListener('click', () => { state.fontStudio.tabularNums = !state.fontStudio.tabularNums; scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(8); });
+        const swSyn = byId('toggle-font-synth-bold');
+        if (swSyn) swSyn.addEventListener('click', () => { state.fontStudio.syntheticBold = !state.fontStudio.syntheticBold; scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(8); });
+
+        document.querySelectorAll('.btn-font-smooth').forEach((b) => {
+          b.addEventListener('click', () => { state.fontStudio.smoothing = b.dataset.fontSmooth; scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(8); });
+        });
+
+        // Per-element sliders, case & color
+        bindSl('slider-el-weight', (v) => { state.fontStudio.elements[activeFontTargetKey].weight = Math.round(v); setText(byId('val-el-weight'), String(Math.round(v))); });
+        bindSl('slider-el-size', (v) => { state.fontStudio.elements[activeFontTargetKey].sizeDelta = Number(v.toFixed(1)); setText(byId('val-el-size'), `${v > 0 ? '+' : ''}${v}px`); });
+        bindSl('slider-el-track', (v) => { state.fontStudio.elements[activeFontTargetKey].tracking = Number(v.toFixed(3)); setText(byId('val-el-track'), `${v >= 0 ? '+' : ''}${v.toFixed(3)}em`); });
+        bindSl('slider-el-opacity', (v) => { state.fontStudio.elements[activeFontTargetKey].opacity = Math.round(v); setText(byId('val-el-opacity'), `${Math.round(v)}%`); });
+
+        document.querySelectorAll('.btn-font-case').forEach((b) => {
+          b.addEventListener('click', () => { state.fontStudio.elements[activeFontTargetKey].transform = b.dataset.fontCase; scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(8); });
+        });
+
+        const inpColor = byId('input-el-color');
+        if (inpColor) inpColor.addEventListener('input', () => { state.fontStudio.elements[activeFontTargetKey].color = inpColor.value; scheduleFontStudioApply(); scheduleSave(); });
+        const btnColorAuto = byId('btn-el-color-auto');
+        if (btnColorAuto) btnColorAuto.addEventListener('click', () => { state.fontStudio.elements[activeFontTargetKey].color = ''; scheduleSave(true); applyFontStudio(); syncFontStudioUI(); haptic(6); });
+
+        ['energy', 'protein', 'carbs', 'fats'].forEach((k) => {
+          const inp = byId(`input-accent-${k}`);
+          if (inp) inp.addEventListener('input', () => { state.fontStudio.accents[k] = inp.value; scheduleFontStudioApply(); scheduleSave(); });
+        });
+
+        const btnResetF = byId('btn-reset-font-studio');
+        if (btnResetF) {
+          btnResetF.addEventListener('click', () => {
+            const keptFonts = (state.fontStudio && state.fontStudio.customFonts) || [];
+            state.fontStudio = defaultFontStudio();
+            state.fontStudio.customFonts = keptFonts;
+            scheduleSave(true);
+            applyFontStudio();
+            syncFontStudioUI();
+            haptic(12);
+          });
+        }
+      }
+
+      // =========================================================
+      // GRANULAR ANIMATIONS & MULTI-AXIS PHYSICS STUDIO
+      // =========================================================
+      let activeElasticTargetKey = 'tabbar';
+      let animStyleRaf = null;
+      let curvePreviewToggled = false;
+
+      function applyAnimStudio() {
+        if (!DOM.animStudioStyle) return;
+        const as = state.animStudio || (state.animStudio = defaultAnimStudio());
+        const sp = Math.max(0.25, Math.min(2.5, as.speedMultiplier || 1.0));
+        const dur = (ms) => `${Math.round(ms / sp)}ms`;
+        const b = as.bezier || [0.22, 1.0, 0.36, 1.0];
+        const curve = `cubic-bezier(${b[0]}, ${b[1]}, ${b[2]}, ${b[3]})`;
+        const tabReb = dur((as.elastic.tabbar && as.elastic.tabbar.reboundMs) || 460);
+        const fabReb = dur(((as.linkFabs ? as.elastic.tabbar : as.elastic.fab).reboundMs) || 460);
+        const segReb = dur((as.elastic.segmented && as.elastic.segmented.reboundMs) || 460);
+        const slReb  = dur((as.elastic.sliders && as.elastic.sliders.reboundMs) || 460);
+        const shMs   = dur((as.sheets && as.sheets.openCloseMs) || 440);
+        const tabCol = dur((as.sheets && as.sheets.tabCollapseMs) || 560);
+        const pgMs   = dur((as.sheets && as.sheets.pageSwipeMs) || 420);
+
+        DOM.animStudioStyle.textContent = [
+          `.ios-tabbar { transition: transform ${tabReb} ${curve}, opacity ${dur(340)} ${curve}, visibility 0s linear 0s; }`,
+          `.ios-tabbar.nav-collapsed, .ios-tabbar.nav-slide-left, .ios-tabbar.nav-slide-left.nav-collapsed { transition: transform ${tabCol} ${curve}, opacity ${dur(300)} ease, visibility 0s linear ${tabCol}; }`,
+          `.ios-glass-fab, .ios-glass-fab.is-exposed { transition: transform ${fabReb} ${curve}, translate ${tabCol} ${curve}, opacity ${dur(300)} ease, visibility 0s linear 0s; }`,
+          `.ios-segmented { transition: transform ${segReb} ${curve}; }`,
+          `.ios-seg-indicator, .tabbar-lens { transition: transform ${pgMs} ${curve}, box-shadow ${dur(220)} ease; }`,
+          `.ios-slider { transition: transform ${slReb} ${curve}; }`,
+          `.pages-track { transition: transform ${pgMs} ${curve}; }`,
+          `.ios-add-sheet, .ios-add-sheet.open, .meal-chat-page, .meal-chat-page.open { transition: transform ${shMs} ${curve}, opacity ${dur(320)} ${curve}, visibility 0s linear 0s; }`,
+          `.ios-delete-sheet, .ios-delete-sheet.open, .ios-glass-popover, .ios-glass-popover.open { transition: transform ${shMs} ${curve}, opacity ${dur(300)} ${curve}, visibility 0s linear 0s; }`,
+          `.ios-collapse { transition: height ${pgMs} ${curve}; }`,
+          `.studio-sandbox-pill { transition: transform ${tabReb} ${curve}; }`,
+        ].join('\n');
+      }
+
+      function scheduleAnimStudioApply() {
+        if (animStyleRaf !== null) return;
+        animStyleRaf = requestAnimationFrame(() => {
+          animStyleRaf = null;
+          applyAnimStudio();
+        });
+      }
+
+      function drawBezierPreview(b) {
+        const byId = (id) => document.getElementById(id);
+        const x1 = (b[0] * 100).toFixed(1), y1 = (100 - b[1] * 100).toFixed(1);
+        const x2 = (b[2] * 100).toFixed(1), y2 = (100 - b[3] * 100).toFixed(1);
+        const p = byId('bez-path');
+        if (p) p.setAttribute('d', `M 0 100 C ${x1} ${y1}, ${x2} ${y2}, 100 0`);
+        const h1 = byId('bez-h1'); if (h1) { h1.setAttribute('x2', x1); h1.setAttribute('y2', y1); }
+        const h2 = byId('bez-h2'); if (h2) { h2.setAttribute('x2', x2); h2.setAttribute('y2', y2); }
+        const c1 = byId('bez-p1'); if (c1) { c1.setAttribute('cx', x1); c1.setAttribute('cy', y1); }
+        const c2 = byId('bez-p2'); if (c2) { c2.setAttribute('cx', x2); c2.setAttribute('cy', y2); }
+        setText(byId('val-bezier-str'), `cubic-bezier(${b[0].toFixed(2)}, ${b[1].toFixed(2)}, ${b[2].toFixed(2)}, ${b[3].toFixed(2)})`);
+      }
+
+      function syncAnimStudioUI() {
+        const as = state.animStudio || (state.animStudio = defaultAnimStudio());
+        const byId = (id) => document.getElementById(id);
+        const setSl = (slId, valId, v, txt) => {
+          const sl = byId(slId);
+          if (sl) { sl.value = String(v); paintSliderTrack(sl, 'var(--energy)'); }
+          setText(byId(valId), txt);
+        };
+
+        setSl('slider-anim-speed', 'val-anim-speed', as.speedMultiplier, `${as.speedMultiplier.toFixed(2)}x`);
+        const cWrap = byId('anim-curve-chips');
+        if (cWrap) {
+          cWrap.innerHTML = Object.keys(ANIM_CURVE_PRESETS)
+            .map((k) => `<button type="button" data-anim-curve="${k}" class="studio-chip tap-ios${as.curvePreset === k ? ' is-active' : ''}">${ANIM_CURVE_PRESETS[k].label}</button>`)
+            .join('');
+        }
+        setText(byId('val-anim-curve-name'), (ANIM_CURVE_PRESETS[as.curvePreset] || ANIM_CURVE_PRESETS['ios-silk']).label);
+        setSl('slider-bez-x1', 'val-bez-x1', as.bezier[0], as.bezier[0].toFixed(2));
+        setSl('slider-bez-y1', 'val-bez-y1', as.bezier[1], as.bezier[1].toFixed(2));
+        setSl('slider-bez-x2', 'val-bez-x2', as.bezier[2], as.bezier[2].toFixed(2));
+        setSl('slider-bez-y2', 'val-bez-y2', as.bezier[3], as.bezier[3].toFixed(2));
+        drawBezierPreview(as.bezier);
+
+        const eWrap = byId('elastic-target-chips');
+        if (eWrap) {
+          eWrap.innerHTML = ELASTIC_TARGETS_META
+            .map((m) => `<button type="button" data-elastic-target="${m.key}" class="studio-chip tap-ios${activeElasticTargetKey === m.key ? ' is-active' : ''}">${m.label}</button>`)
+            .join('');
+        }
+        const eMeta = ELASTIC_TARGETS_META.find((m) => m.key === activeElasticTargetKey) || ELASTIC_TARGETS_META[0];
+        setText(byId('val-elastic-target'), eMeta.label);
+        const swLink = byId('toggle-link-fabs');
+        if (swLink) { swLink.classList.toggle('is-on', as.linkFabs); swLink.setAttribute('aria-checked', as.linkFabs ? 'true' : 'false'); }
+
+        const ec = getElasticCfg(activeElasticTargetKey);
+        setSl('slider-el-maxTx', 'val-el-maxTx', ec.maxTx, `${ec.maxTx}px`);
+        setSl('slider-el-maxTy', 'val-el-maxTy', ec.maxTy, `${ec.maxTy}px`);
+        setSl('slider-el-coeffX', 'val-el-coeffX', ec.coeffX, ec.coeffX.toFixed(2));
+        setSl('slider-el-coeffY', 'val-el-coeffY', ec.coeffY, ec.coeffY.toFixed(2));
+        setSl('slider-el-stretchX', 'val-el-stretchX', ec.stretchX, ec.stretchX.toFixed(4));
+        setSl('slider-el-stretchY', 'val-el-stretchY', ec.stretchY, ec.stretchY.toFixed(4));
+        setSl('slider-el-squash', 'val-el-squash', ec.crossSquash, ec.crossSquash.toFixed(2));
+        setSl('slider-el-origin', 'val-el-origin', ec.originShift, `${ec.originShift}%`);
+        setSl('slider-el-rebound', 'val-el-rebound', ec.reboundMs, `${ec.reboundMs}ms`);
+
+        const os = as.overscroll;
+        setSl('slider-os-max', 'val-os-max', os.maxStretch, `${os.maxStretch}px`);
+        setSl('slider-os-rubber', 'val-os-rubber', os.rubberCoeff, os.rubberCoeff.toFixed(2));
+        setSl('slider-os-stiff', 'val-os-stiff', os.stiffness, String(os.stiffness));
+        setSl('slider-os-damp', 'val-os-damp', os.damping, String(os.damping));
+        setSl('slider-os-scale', 'val-os-scale', os.stretchScale, `${os.stretchScale.toFixed(1)}%`);
+
+        const pb = as.predictiveBack;
+        setSl('slider-pb-down', 'val-pb-down', pb.downTravel, `${pb.downTravel}px`);
+        setSl('slider-pb-shrink', 'val-pb-shrink', pb.shrinkPct, `${pb.shrinkPct.toFixed(1)}%`);
+        setSl('slider-pb-ease', 'val-pb-ease', pb.easePower, pb.easePower.toFixed(2));
+
+        const sh = as.sheets;
+        setSl('slider-sh-speed', 'val-sh-speed', sh.openCloseMs, `${sh.openCloseMs}ms`);
+        setSl('slider-tab-speed', 'val-tab-speed', sh.tabCollapseMs, `${sh.tabCollapseMs}ms`);
+        setSl('slider-page-speed', 'val-page-speed', sh.pageSwipeMs, `${sh.pageSwipeMs}ms`);
+      }
+
+      function bindAnimStudio() {
+        const panel = DOM.advPanels && DOM.advPanels.motion;
+        if (!panel || panel.dataset.studioBound === 'true') return;
+        panel.dataset.studioBound = 'true';
+        const byId = (id) => document.getElementById(id);
+
+        // Interactive Multi-Axis Elasticity Sandbox Pill
+        const pill = byId('motion-sandbox-pill');
+        const tel = byId('val-sandbox-telemetry');
+        if (pill) {
+          let pid = null, sx = 0, sy = 0, raf = null, ldx = 0, ldy = 0;
+          const flushBox = () => {
+            raf = null;
+            if (pid === null) return;
+            const res = computeColorOsElastic2D(ldx, ldy, getElasticCfg(activeElasticTargetKey));
+            pill.style.transformOrigin = `${res.ox.toFixed(1)}% ${res.oy.toFixed(1)}%`;
+            pill.style.transform = `translate3d(${res.tx.toFixed(2)}px, ${res.ty.toFixed(2)}px, 0) scale(${res.sx.toFixed(4)}, ${res.sy.toFixed(4)})`;
+            setText(tel, `tx ${res.tx.toFixed(1)}px · ty ${res.ty.toFixed(1)}px · sx ${res.sx.toFixed(3)} · sy ${res.sy.toFixed(3)}`);
+          };
+          pill.addEventListener('pointerdown', (e) => {
+            if (!e.isPrimary) return;
+            pid = e.pointerId; sx = e.clientX; sy = e.clientY;
+            pill.classList.add('is-dragging');
+            try { pill.setPointerCapture(pid); } catch (_) {}
+            haptic(5);
+          });
+          pill.addEventListener('pointermove', (e) => {
+            if (pid === null || e.pointerId !== pid) return;
+            ldx = e.clientX - sx; ldy = e.clientY - sy;
+            if (raf === null) raf = requestAnimationFrame(flushBox);
+          });
+          const endBox = (e) => {
+            if (pid === null || (e && e.pointerId !== undefined && e.pointerId !== pid)) return;
+            if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
+            try { if (pill.hasPointerCapture && pill.hasPointerCapture(pid)) pill.releasePointerCapture(pid); } catch (_) {}
+            pid = null;
+            pill.classList.remove('is-dragging');
+            pill.style.transform = '';
+            pill.style.transformOrigin = '';
+            setText(tel, 'tx 0.0px · ty 0.0px · sx 1.000 · sy 1.000');
+          };
+          pill.addEventListener('pointerup', endBox);
+          pill.addEventListener('pointercancel', endBox);
+        }
+
+        // Live Cubic-Bezier Preview Track
+        const track = byId('studio-curve-track');
+        const dot = byId('studio-curve-dot');
+        if (track && dot) {
+          track.addEventListener('click', () => {
+            const as = state.animStudio || defaultAnimStudio();
+            const b = as.bezier;
+            const ms = Math.round(460 / Math.max(0.25, as.speedMultiplier || 1));
+            curvePreviewToggled = !curvePreviewToggled;
+            const travel = Math.max(40, track.clientWidth - 36);
+            dot.style.transition = `transform ${ms}ms cubic-bezier(${b[0]}, ${b[1]}, ${b[2]}, ${b[3]})`;
+            dot.style.transform = `translate3d(${curvePreviewToggled ? travel : 0}px, 0, 0)`;
+            haptic(6);
+          });
+        }
+
+        // Delegated chips
+        panel.addEventListener('click', (e) => {
+          const as = state.animStudio || (state.animStudio = defaultAnimStudio());
+          const cBtn = e.target.closest('[data-anim-curve]');
+          if (cBtn) {
+            const k = cBtn.dataset.animCurve;
+            if (ANIM_CURVE_PRESETS[k]) {
+              as.curvePreset = k;
+              if (k !== 'custom') as.bezier = ANIM_CURVE_PRESETS[k].bezier.slice();
+              scheduleSave(true); applyAnimStudio(); syncAnimStudioUI(); haptic(6);
+            }
+            return;
+          }
+          const eBtn = e.target.closest('[data-elastic-target]');
+          if (eBtn) {
+            activeElasticTargetKey = eBtn.dataset.elasticTarget;
+            syncAnimStudioUI(); haptic(6);
+            return;
+          }
+        });
+
+        const swLink = byId('toggle-link-fabs');
+        if (swLink) {
+          swLink.addEventListener('click', () => {
+            const as = state.animStudio;
+            as.linkFabs = !as.linkFabs;
+            if (as.linkFabs) Object.assign(as.elastic.fab, as.elastic.tabbar);
+            scheduleSave(true); applyAnimStudio(); syncAnimStudioUI(); haptic(8);
+          });
+        }
+
+        const writeElasticProp = (prop, val) => {
+          const as = state.animStudio;
+          as.elastic[activeElasticTargetKey][prop] = val;
+          if (as.linkFabs && (activeElasticTargetKey === 'tabbar' || activeElasticTargetKey === 'fab')) {
+            as.elastic.tabbar[prop] = val;
+            as.elastic.fab[prop] = val;
+          }
+        };
+
+        const bindSl = (id, onVal) => {
+          const sl = byId(id);
+          if (!sl) return;
+          sl.addEventListener('input', () => {
+            onVal(parseFloat(sl.value));
+            paintSliderTrack(sl, 'var(--energy)');
+            scheduleAnimStudioApply();
+            scheduleSave();
+          });
+        };
+
+        bindSl('slider-anim-speed', (v) => { state.animStudio.speedMultiplier = Number(v.toFixed(2)); setText(byId('val-anim-speed'), `${v.toFixed(2)}x`); });
+        [0, 1, 2, 3].forEach((idx) => {
+          const names = ['x1', 'y1', 'x2', 'y2'];
+          bindSl(`slider-bez-${names[idx]}`, (v) => {
+            state.animStudio.curvePreset = 'custom';
+            state.animStudio.bezier[idx] = Number(v.toFixed(2));
+            setText(byId(`val-bez-${names[idx]}`), v.toFixed(2));
+            setText(byId('val-anim-curve-name'), 'Custom');
+            drawBezierPreview(state.animStudio.bezier);
+          });
+        });
+
+        bindSl('slider-el-maxTx', (v) => { writeElasticProp('maxTx', v); setText(byId('val-el-maxTx'), `${v}px`); });
+        bindSl('slider-el-maxTy', (v) => { writeElasticProp('maxTy', v); setText(byId('val-el-maxTy'), `${v}px`); });
+        bindSl('slider-el-coeffX', (v) => { writeElasticProp('coeffX', Number(v.toFixed(2))); setText(byId('val-el-coeffX'), v.toFixed(2)); });
+        bindSl('slider-el-coeffY', (v) => { writeElasticProp('coeffY', Number(v.toFixed(2))); setText(byId('val-el-coeffY'), v.toFixed(2)); });
+        bindSl('slider-el-stretchX', (v) => { writeElasticProp('stretchX', Number(v.toFixed(4))); setText(byId('val-el-stretchX'), v.toFixed(4)); });
+        bindSl('slider-el-stretchY', (v) => { writeElasticProp('stretchY', Number(v.toFixed(4))); setText(byId('val-el-stretchY'), v.toFixed(4)); });
+        bindSl('slider-el-squash', (v) => { writeElasticProp('crossSquash', Number(v.toFixed(2))); setText(byId('val-el-squash'), v.toFixed(2)); });
+        bindSl('slider-el-origin', (v) => { writeElasticProp('originShift', Math.round(v)); setText(byId('val-el-origin'), `${Math.round(v)}%`); });
+        bindSl('slider-el-rebound', (v) => { writeElasticProp('reboundMs', Math.round(v)); setText(byId('val-el-rebound'), `${Math.round(v)}ms`); });
+
+        bindSl('slider-os-max', (v) => { state.animStudio.overscroll.maxStretch = Math.round(v); setText(byId('val-os-max'), `${Math.round(v)}px`); });
+        bindSl('slider-os-rubber', (v) => { state.animStudio.overscroll.rubberCoeff = Number(v.toFixed(2)); setText(byId('val-os-rubber'), v.toFixed(2)); });
+        bindSl('slider-os-stiff', (v) => { state.animStudio.overscroll.stiffness = Math.round(v); setText(byId('val-os-stiff'), String(Math.round(v))); });
+        bindSl('slider-os-damp', (v) => { state.animStudio.overscroll.damping = Math.round(v); setText(byId('val-os-damp'), String(Math.round(v))); });
+        bindSl('slider-os-scale', (v) => { state.animStudio.overscroll.stretchScale = Number(v.toFixed(1)); setText(byId('val-os-scale'), `${v.toFixed(1)}%`); });
+
+        bindSl('slider-pb-down', (v) => { state.animStudio.predictiveBack.downTravel = Math.round(v); setText(byId('val-pb-down'), `${Math.round(v)}px`); });
+        bindSl('slider-pb-shrink', (v) => { state.animStudio.predictiveBack.shrinkPct = Number(v.toFixed(1)); setText(byId('val-pb-shrink'), `${v.toFixed(1)}%`); });
+        bindSl('slider-pb-ease', (v) => { state.animStudio.predictiveBack.easePower = Number(v.toFixed(2)); setText(byId('val-pb-ease'), v.toFixed(2)); });
+
+        bindSl('slider-sh-speed', (v) => { state.animStudio.sheets.openCloseMs = Math.round(v); setText(byId('val-sh-speed'), `${Math.round(v)}ms`); });
+        bindSl('slider-tab-speed', (v) => { state.animStudio.sheets.tabCollapseMs = Math.round(v); setText(byId('val-tab-speed'), `${Math.round(v)}ms`); });
+        bindSl('slider-page-speed', (v) => { state.animStudio.sheets.pageSwipeMs = Math.round(v); setText(byId('val-page-speed'), `${Math.round(v)}ms`); });
+
+        const btnResetA = byId('btn-reset-anim-studio');
+        if (btnResetA) {
+          btnResetA.addEventListener('click', () => {
+            state.animStudio = defaultAnimStudio();
+            scheduleSave(true);
+            applyAnimStudio();
+            syncAnimStudioUI();
+            haptic(12);
+          });
+        }
+      }
+
       function init() {
         cacheDOM();
         applyCardOrder();
         applyTheme();
         applySuggestionsPreference();
+        applyFontStudio();
+        applyAnimStudio();
         bindAllEvents();
         if (DOM.floatingNav && DOM.btnAddProfile) {
           syncFabGeometry();
@@ -15228,6 +16698,7 @@
         syncTopProfilePill();
         syncGeminiStatusUI();
         switchTab('today');
+        syncNativeBackState(true);
         // Render only the visible Today tab synchronously before first paint (cuts cold-start DOM work >50%)
         renderNow(false, false);
         // Defer hidden Profile tab pre-render, PWA setup, food index warmup & optional Inter font until AFTER first paint
@@ -15236,6 +16707,8 @@
             renderNutrition(false);
             tabDirty.profile = false;
           }
+          hydrateCustomFontsFromDB();
+          syncNativeBackState(true);
           setupStandalonePWA();
           if (!window.MacNative && navigator.onLine !== false) {
             setTimeout(() => {
