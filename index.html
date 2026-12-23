@@ -17477,7 +17477,22 @@
           if (DOM.pagesTrack) DOM.pagesTrack.classList.add('is-dragging');
           if (DOM.tabbarLens) DOM.tabbarLens.style.transition = 'none';
         }
+        if (fromNative) startBackPeek();
       };
+
+      // Some phones (e.g. Realme UI) send a system back start but only progress 0.
+      // Ease the panel into a held preview until real progress, cancel or commit arrives.
+      function startBackPeek() {
+        const token = activePredBack;
+        const t0 = performance.now();
+        const step = (now) => {
+          if (activePredBack !== token || token.live) return;
+          const t = Math.max(0, Math.min(1, (now - t0 - 50) / 260));
+          if (t > 0) applyPredictiveBackFrame(0.55 * (1 - Math.pow(1 - t, 3)));
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
 
       function applyPredictiveBackFrame(rawP) {
         if (!activePredBack) return;
@@ -17568,7 +17583,8 @@
         if (getPbCfg().enabled === false) return;
         if (!activePredBack) window.__macBackStart(edge, true);
         if (!activePredBack) return;
-        applyPredictiveBackFrame(rawP);
+        if (rawP > 0.01) activePredBack.live = true;
+        if (activePredBack.live) applyPredictiveBackFrame(rawP);
       };
 
       window.__macBackCancel = function () {
@@ -20183,31 +20199,6 @@
       // Script sits at the bottom of <body>: hydrate synchronously before first paint (zero DOMContentLoaded delay)
       init();
     })();
-</script>
-<script>
-window.addEventListener('load', function () {
-  var box = document.createElement('div');
-  box.style.cssText = 'position:fixed;top:40px;left:8px;right:8px;z-index:99999;pointer-events:none;background:#000c;color:#0f0;font:12px monospace;padding:6px;border-radius:8px';
-  document.body.appendChild(box);
-  var n = 0, who = '-', last = '-';
-  function show(ev) {
-    box.textContent = 'TEST v46 | Android app: ' + (window.MacNative ? 'yes' : 'no') + ' | ' + ev + ' | by: ' + who + ' | native steps: ' + n + ' | ' + last;
-  }
-  ['__macBackStart', '__macBackProgress', '__macBackCancel', '__macBackCommit'].forEach(function (k) {
-    var f = window[k];
-    if (!f) return;
-    window[k] = function (a, b) {
-      if (k === '__macBackStart') { n = 0; last = '-'; who = b === false ? 'in-page swipe' : 'system'; }
-      if (k === '__macBackProgress') { n++; last = 'p=' + Number(a).toFixed(2); }
-      var r = f.apply(this, arguments);
-      var el = document.querySelector('.is-scrubbing[role]');
-      if (el) last = last.split(' | ')[0] + ' | ' + el.id + ' ' + (el.style.transform ? 'moving' : 'not moved');
-      show(k.slice(9));
-      return r;
-    };
-  });
-  show('ready');
-});
 </script>
 </body>
 </html>
