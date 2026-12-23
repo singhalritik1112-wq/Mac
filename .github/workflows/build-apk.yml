@@ -241,8 +241,8 @@ jobs:
                   applicationId 'com.mac.nutritionstudio'
                   minSdk 26
                   targetSdk 35
-                  versionCode 5
-                  versionName '1.4'
+                  versionCode 6
+                  versionName '1.5'
               }
 
               // Store index.html uncompressed inside APK for zero-decompression mmap cold launch
@@ -473,6 +473,9 @@ jobs:
           import android.view.View
           import android.view.ViewGroup
           import android.view.WindowManager
+          import android.window.BackEvent
+          import android.window.OnBackAnimationCallback
+          import android.window.OnBackInvokedDispatcher
           import android.webkit.JavascriptInterface
           import android.webkit.ValueCallback
           import android.webkit.WebChromeClient
@@ -505,6 +508,8 @@ jobs:
               private lateinit var rootLayout: FrameLayout
               private lateinit var webView: WebView
               private lateinit var predictiveBackCallback: OnBackPressedCallback
+              private var nativeBackAnimCallback: Any? = null
+              private var nativeBackRegistered: Boolean = false
               private var preloadedIndexHtml: CompletableFuture<ByteArray?>? = null
               private var lastTopDp: Float = 0f
               private var lastBottomDp: Float = 0f
@@ -817,6 +822,58 @@ jobs:
                   webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
               }
 
+              private fun updateNativeBackRegistration(canGoBack: Boolean) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                      val cb = (nativeBackAnimCallback as? OnBackAnimationCallback) ?: object : OnBackAnimationCallback {
+                          override fun onBackStarted(backEvent: BackEvent) {
+                              lastDispatchedBackP = -1f
+                              val edge = backEvent.swipeEdge
+                              webView.evaluateJavascript("window.__macBackStart && window.__macBackStart($edge)", null)
+                          }
+                          override fun onBackProgressed(backEvent: BackEvent) {
+                              val clamped = backEvent.progress.coerceIn(0f, 1f)
+                              if (kotlin.math.abs(clamped - lastDispatchedBackP) < 0.001f) return
+                              lastDispatchedBackP = clamped
+                              val p = String.format(Locale.US, "%.4f", clamped)
+                              val edge = backEvent.swipeEdge
+                              webView.evaluateJavascript("window.__macBackProgress && window.__macBackProgress($p, $edge)", null)
+                          }
+                          override fun onBackCancelled() {
+                              lastDispatchedBackP = -1f
+                              webView.evaluateJavascript("window.__macBackCancel && window.__macBackCancel()", null)
+                          }
+                          override fun onBackInvoked() {
+                              lastDispatchedBackP = -1f
+                              webView.evaluateJavascript(
+                                  "(function(){return window.__macBackCommit ? window.__macBackCommit() : (window.__macHandleBack ? window.__macHandleBack() : false);})()"
+                              ) { res ->
+                                  if (res != "true") {
+                                      updateNativeBackRegistration(false)
+                                      finish()
+                                  }
+                              }
+                          }
+                      }.also { nativeBackAnimCallback = it }
+                      if (canGoBack && !nativeBackRegistered) {
+                          onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                              OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                              cb
+                          )
+                          nativeBackRegistered = true
+                      } else if (!canGoBack && nativeBackRegistered) {
+                          try {
+                              onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb)
+                          } catch (_: Exception) {}
+                          nativeBackRegistered = false
+                      }
+                      if (::predictiveBackCallback.isInitialized) {
+                          predictiveBackCallback.isEnabled = false
+                      }
+                  } else if (::predictiveBackCallback.isInitialized) {
+                      predictiveBackCallback.isEnabled = canGoBack
+                  }
+              }
+
               private fun sanitizeRefreshRate(hz: Int): Int =
                   if (hz == 0 || hz == 60 || hz == 90 || hz == 120) hz else 0
 
@@ -1042,9 +1099,7 @@ jobs:
                   @JavascriptInterface
                   fun setCanGoBack(canGoBack: Boolean) {
                       runOnUiThread {
-                          if (::predictiveBackCallback.isInitialized) {
-                              predictiveBackCallback.isEnabled = canGoBack
-                          }
+                          updateNativeBackRegistration(canGoBack)
                       }
                   }
 
