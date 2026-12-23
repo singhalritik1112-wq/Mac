@@ -576,6 +576,7 @@ jobs:
               private var appliedRefreshHz: Float = -1f
 
               private var lastDispatchedBackP: Float = -1f
+              private var backStartX: Float = 0f
               private var pendingBackP: Float = -1f
               private var pendingBackEdge: Int = 0
               private var backFramePending: Boolean = false
@@ -950,8 +951,16 @@ jobs:
                   desiredCanGoBack = canGoBack
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                       val cb = (nativeBackAnimCallback as? OnBackAnimationCallback) ?: object : OnBackAnimationCallback {
-                          override fun onBackStarted(backEvent: BackEvent) = dispatchBackStart(backEvent.swipeEdge)
-                          override fun onBackProgressed(backEvent: BackEvent) = dispatchBackProgress(backEvent.progress, backEvent.swipeEdge)
+                          override fun onBackStarted(backEvent: BackEvent) {
+                              backStartX = backEvent.touchX
+                              dispatchBackStart(backEvent.swipeEdge)
+                          }
+                          override fun onBackProgressed(backEvent: BackEvent) {
+                              // Some phones report a stuck progress value, so also measure finger travel
+                              val travel = abs(backEvent.touchX - backStartX) / (webView.width * 0.5f).coerceAtLeast(1f)
+                              val p = if (travel.isNaN()) backEvent.progress else maxOf(backEvent.progress, travel)
+                              dispatchBackProgress(p, backEvent.swipeEdge)
+                          }
                           override fun onBackCancelled() = dispatchBackCancel()
                           override fun onBackInvoked() = dispatchBackCommit(isLegacyDispatcher = false)
                       }.also { nativeBackAnimCallback = it }
