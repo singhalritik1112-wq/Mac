@@ -6083,7 +6083,7 @@
                     </div>
                     <div class="studio-row">
                       <div class="studio-row-head"><span>Shrink Scale</span><span id="val-pb-shrink" class="studio-row-val">7.5%</span></div>
-                      <input id="slider-pb-shrink" type="range" min="0" max="18" step="0.5" value="7.5" class="ios-slider" />
+                      <input id="slider-pb-shrink" type="range" min="0" max="25" step="0.5" value="7.5" class="ios-slider" />
                     </div>
                     <div class="studio-row">
                       <div class="studio-row-head"><span>Backdrop Fade</span><span id="val-pb-fade" class="studio-row-val">84%</span></div>
@@ -6828,7 +6828,7 @@
           out.predictiveBack.commitThreshold = Math.round(cl(raw.predictiveBack.commitThreshold, 15, 65, 34));
           out.predictiveBack.flickVelocity = Math.round(cl(raw.predictiveBack.flickVelocity, 200, 800, 420));
           out.predictiveBack.downTravel = Math.round(cl(raw.predictiveBack.downTravel, 40, 220, 116));
-          out.predictiveBack.shrinkPct = Number(cl(raw.predictiveBack.shrinkPct, 0, 18, 7.5).toFixed(1));
+          out.predictiveBack.shrinkPct = Number(cl(raw.predictiveBack.shrinkPct, 0, 25, 7.5).toFixed(1));
           out.predictiveBack.backdropFade = Math.round(cl(raw.predictiveBack.backdropFade, 0, 100, 84));
           out.predictiveBack.easePower = Number(cl(raw.predictiveBack.easePower, 1.0, 2.5, 1.45).toFixed(2));
           out.predictiveBack.cornerRadius = Math.round(cl(raw.predictiveBack.cornerRadius, 0, 40, 24));
@@ -9252,10 +9252,12 @@
             DOM.advSettingsSheet.style.transition = '';
           }
           DOM.advSettingsSheet.style.transform = '';
+          DOM.advSettingsSheet.style.transformOrigin = '';
           DOM.advSettingsSheet.style.opacity = '';
           DOM.advSettingsSheet.style.borderRadius = '';
           DOM.advSettingsSheet.classList.remove('open');
         }
+        if (typeof clearPredBackIfLayer === 'function') clearPredBackIfLayer('adv-settings');
         syncNativeBackState();
       }
 
@@ -11007,8 +11009,21 @@
             DOM.popover.style.top = `${topPx}px`;
           }
         }
-        if (DOM.popover) DOM.popover.classList.toggle('open', isPopoverOpen);
-        if (DOM.popoverBackdrop) DOM.popoverBackdrop.classList.toggle('open', isPopoverOpen);
+        if (DOM.popover) {
+          DOM.popover.classList.remove('is-scrubbing');
+          DOM.popover.style.transition = '';
+          DOM.popover.style.transform = '';
+          DOM.popover.style.transformOrigin = '';
+          DOM.popover.style.opacity = '';
+          DOM.popover.style.borderRadius = '';
+          DOM.popover.classList.toggle('open', isPopoverOpen);
+        }
+        if (DOM.popoverBackdrop) {
+          DOM.popoverBackdrop.style.transition = '';
+          DOM.popoverBackdrop.style.opacity = '';
+          DOM.popoverBackdrop.classList.toggle('open', isPopoverOpen);
+        }
+        if (!isPopoverOpen && typeof clearPredBackIfLayer === 'function') clearPredBackIfLayer('popover');
         syncNativeBackState();
         if (DOM.badgeProfile) DOM.badgeProfile.setAttribute('aria-expanded', isPopoverOpen ? 'true' : 'false');
         if (DOM.badgeProfileChevron) {
@@ -11921,8 +11936,21 @@
 
       function closeDeleteProfileSheet() {
         pendingDeleteProfileId = null;
-        if (DOM.deleteSheetBackdrop) DOM.deleteSheetBackdrop.classList.remove('open');
-        if (DOM.deleteSheet) DOM.deleteSheet.classList.remove('open');
+        if (DOM.deleteSheetBackdrop) {
+          DOM.deleteSheetBackdrop.style.transition = '';
+          DOM.deleteSheetBackdrop.style.opacity = '';
+          DOM.deleteSheetBackdrop.classList.remove('open');
+        }
+        if (DOM.deleteSheet) {
+          DOM.deleteSheet.classList.remove('is-scrubbing');
+          DOM.deleteSheet.style.transition = '';
+          DOM.deleteSheet.style.transform = '';
+          DOM.deleteSheet.style.transformOrigin = '';
+          DOM.deleteSheet.style.opacity = '';
+          DOM.deleteSheet.style.borderRadius = '';
+          DOM.deleteSheet.classList.remove('open');
+        }
+        if (typeof clearPredBackIfLayer === 'function') clearPredBackIfLayer('delete-sheet');
         syncNativeBackState();
       }
 
@@ -12135,9 +12163,12 @@
           DOM.addSheet.classList.remove('is-scrubbing');
           DOM.addSheet.style.transition = '';
           DOM.addSheet.style.transform = '';
+          DOM.addSheet.style.transformOrigin = '';
           DOM.addSheet.style.opacity = '';
+          DOM.addSheet.style.borderRadius = '';
           DOM.addSheet.classList.remove('open');
         }
+        if (typeof clearPredBackIfLayer === 'function') clearPredBackIfLayer('add-sheet');
         syncNativeBackState();
       }
 
@@ -14629,7 +14660,7 @@
             }
             const adj = Math.max(0, pDx - diffCfg.startDx);
             const dragX = Math.min(w, adj * diffCfg.rubber);
-            const effDrag = rubberBandMag(Math.max(0, pDx), 0.34, 68);
+            const effDrag = rubberBandX(Math.max(0, pDx), 68);
             const armDist = Math.max(60, w * diffCfg.ratio * 0.52);
             const adjPull = Math.max(0, pDx - diffCfg.startDx);
             const p = Math.max(0, Math.min(1, adjPull / armDist));
@@ -14665,10 +14696,14 @@
               tActive = false;
               return;
             }
-            if (window.MacNative) {
+            {
               const sx0 = e.touches[0].clientX;
               const ww0 = window.innerWidth || 390;
-              if (sx0 <= 22 || sx0 >= ww0 - 22) { tActive = false; return; }
+              const pbCfg0 = typeof getPbCfg === 'function' ? getPbCfg() : null;
+              const edgeGuard = (pbCfg0 && pbCfg0.enabled !== false)
+                ? Math.max(window.MacNative ? 24 : 0, pbCfg0.edgeZonePx || 28)
+                : (window.MacNative ? 22 : 0);
+              if (edgeGuard > 0 && (sx0 <= edgeGuard || sx0 >= ww0 - edgeGuard)) { tActive = false; return; }
             }
             tActive = true;
             dragging = false;
@@ -14685,8 +14720,6 @@
 
           advEl.addEventListener('touchmove', (e) => {
             if (!tActive || aborted || e.touches.length !== 1) return;
-            // Edge back gesture owns this drag: don't write a second transform over it
-            if (activePredBack) { tActive = false; return; }
             const cx = e.touches[0].clientX;
             const cy = e.touches[0].clientY;
             const dx = cx - sX;
@@ -16021,12 +16054,15 @@
           }
           if (DOM.mealChatPage) {
             DOM.mealChatPage.style.transform = '';
+            DOM.mealChatPage.style.transformOrigin = '';
+            DOM.mealChatPage.style.borderRadius = '';
             DOM.mealChatPage.style.top = '';
             DOM.mealChatPage.style.bottom = '';
             DOM.mealChatPage.style.height = '';
             DOM.mealChatPage.style.maxHeight = '';
             DOM.mealChatPage.classList.remove('is-kb-open');
           }
+          if (typeof clearPredBackIfLayer === 'function') clearPredBackIfLayer('meal-chat');
           syncMealChatTriggerPill();
         }
       }
@@ -17167,7 +17203,9 @@
             if (window.MacNative) {
               const sx0 = e.touches[0].clientX;
               const ww0 = window.innerWidth || 390;
-              if (sx0 <= 22 || sx0 >= ww0 - 22) return;
+              const pbCfg0 = typeof getPbCfg === 'function' ? getPbCfg() : null;
+              const edgeGuard = (pbCfg0 && pbCfg0.enabled !== false) ? Math.max(24, pbCfg0.edgeZonePx || 28) : 22;
+              if (sx0 <= edgeGuard || sx0 >= ww0 - edgeGuard) return;
             }
             touchActive = true;
             isHorizontalSwipe = false;
@@ -17358,18 +17396,49 @@
       let activePredBack = null;
       let nativePredBackActive = false;
       let abortEdgeBackGesture = null;
+      let predBackWatchdog = null;
+
+      function clearPredBackWatchdog() {
+        if (predBackWatchdog !== null) {
+          clearTimeout(predBackWatchdog);
+          predBackWatchdog = null;
+        }
+      }
+
+      function armPredBackWatchdog() {
+        clearPredBackWatchdog();
+        predBackWatchdog = setTimeout(() => {
+          predBackWatchdog = null;
+          if (activePredBack || nativePredBackActive) {
+            const staleLayer = activePredBack ? activePredBack.layer : null;
+            activePredBack = null;
+            nativePredBackActive = false;
+            if (typeof abortEdgeBackGesture === 'function') abortEdgeBackGesture();
+            if (staleLayer) resetPredictiveBackVisuals(staleLayer, true);
+            syncNativeBackState(true);
+          }
+        }, 4200);
+      }
+
+      function clearPredBackIfLayer(layer) {
+        if (activePredBack && activePredBack.layer === layer) {
+          activePredBack = null;
+          nativePredBackActive = false;
+          clearPredBackWatchdog();
+        }
+      }
 
       function getPbCfg() {
         return (state && state.animStudio && state.animStudio.predictiveBack) || defaultAnimStudio().predictiveBack;
       }
 
       function getPredictiveBackElements(layer) {
-        if (layer === 'meal-chat') return { sheet: DOM.mealChatPage, back: DOM.mealChatBackdrop, centered: true, isFullPage: false };
-        if (layer === 'adv-settings') return { sheet: DOM.advSettingsSheet, back: DOM.advSettingsBackdrop, centered: false, isFullPage: true };
-        if (layer === 'add-sheet') return { sheet: DOM.addSheet, back: DOM.addSheetBackdrop, centered: true, isFullPage: false };
-        if (layer === 'reset-sheet') return { sheet: DOM.resetSheet, back: DOM.resetSheetBackdrop, centered: true, isFullPage: false };
-        if (layer === 'delete-sheet') return { sheet: DOM.deleteSheet, back: DOM.deleteSheetBackdrop, centered: true, isFullPage: false };
-        if (layer === 'popover') return { sheet: DOM.popover, back: DOM.popoverBackdrop, centered: true, isFullPage: false };
+        if (layer === 'meal-chat') return { sheet: DOM.mealChatPage, back: DOM.mealChatBackdrop, centered: true, isFullPage: false, baseRadius: 26 };
+        if (layer === 'adv-settings') return { sheet: DOM.advSettingsSheet, back: DOM.advSettingsBackdrop, centered: false, isFullPage: true, baseRadius: 0 };
+        if (layer === 'add-sheet') return { sheet: DOM.addSheet, back: DOM.addSheetBackdrop, centered: true, isFullPage: false, baseRadius: 26 };
+        if (layer === 'reset-sheet') return { sheet: DOM.resetSheet, back: DOM.resetSheetBackdrop, centered: true, isFullPage: false, baseRadius: 26 };
+        if (layer === 'delete-sheet') return { sheet: DOM.deleteSheet, back: DOM.deleteSheetBackdrop, centered: true, isFullPage: false, baseRadius: 26 };
+        if (layer === 'popover') return { sheet: DOM.popover, back: DOM.popoverBackdrop, centered: true, isFullPage: false, baseRadius: 22 };
         return null;
       }
 
@@ -17381,6 +17450,7 @@
             if (pair.sheet) {
               pair.sheet.classList.remove('is-scrubbing');
               pair.sheet.style.transition = '';
+              pair.sheet.style.willChange = '';
               pair.sheet.style.transform = '';
               pair.sheet.style.transformOrigin = '';
               pair.sheet.style.opacity = '';
@@ -17394,6 +17464,7 @@
             if (pair.sheet) {
               pair.sheet.classList.remove('is-scrubbing');
               pair.sheet.style.transition = '';
+              pair.sheet.style.willChange = '';
               void pair.sheet.offsetWidth;
             }
             if (pair.back) {
@@ -17439,26 +17510,36 @@
         }
         const pbCfg = getPbCfg();
         if (pbCfg.enabled === false) {
+          if (activePredBack) resetPredictiveBackVisuals(activePredBack.layer, true);
           activePredBack = null;
+          clearPredBackWatchdog();
           return;
         }
         const layer = getTopPredictiveBackLayer();
         if (!layer) {
           activePredBack = null;
+          nativePredBackActive = false;
+          clearPredBackWatchdog();
           return;
+        }
+        if (activePredBack && activePredBack.layer !== layer) {
+          resetPredictiveBackVisuals(activePredBack.layer, true);
         }
         const w = (DOM.appShell && DOM.appShell.clientWidth) || window.innerWidth || 390;
         const pageStride = Math.max(260, (DOM.pagesTrack && DOM.pagesTrack.clientWidth) || w) + 32;
         const badges = layer === 'card-edit' ? Array.from(document.querySelectorAll('.card-hide-btn')) : null;
         activePredBack = { layer, edge: Number(edge) === 1 ? 1 : 0, w, pageStride, progress: 0, badges };
+        armPredBackWatchdog();
 
         const pair = getPredictiveBackElements(layer);
         if (pair) {
           if (pair.sheet) {
             pair.sheet.classList.add('is-scrubbing');
+            pair.sheet.style.transition = 'none';
+            pair.sheet.style.willChange = 'transform, border-radius, opacity';
             pair.sheet.style.transformOrigin = pair.isFullPage
               ? 'center center'
-              : layer === 'popover' ? 'top center' : 'center bottom';
+              : layer === 'popover' ? 'top center' : 'center center';
           }
           if (pair.back) pair.back.style.transition = 'none';
         } else if (layer === 'profile-tab') {
@@ -17477,22 +17558,7 @@
           if (DOM.pagesTrack) DOM.pagesTrack.classList.add('is-dragging');
           if (DOM.tabbarLens) DOM.tabbarLens.style.transition = 'none';
         }
-        if (fromNative) startBackPeek();
       };
-
-      // Some phones (e.g. Realme UI) send a system back start but only progress 0.
-      // Ease the panel into a held preview until real progress, cancel or commit arrives.
-      function startBackPeek() {
-        const token = activePredBack;
-        const t0 = performance.now();
-        const step = (now) => {
-          if (activePredBack !== token || token.live) return;
-          const t = Math.max(0, Math.min(1, (now - t0 - 50) / 260));
-          if (t > 0) applyPredictiveBackFrame(0.55 * (1 - Math.pow(1 - t, 3)));
-          if (t < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      }
 
       function applyPredictiveBackFrame(rawP) {
         if (!activePredBack) return;
@@ -17500,60 +17566,71 @@
         if (pbCfg.enabled === false) return;
         const p = Math.max(0, Math.min(1, Number(rawP) || 0));
         activePredBack.progress = p;
+        armPredBackWatchdog();
         const eased = 1 - Math.pow(1 - p, pbCfg.easePower || 1.45);
         const { layer, edge, w, pageStride } = activePredBack;
         const dir = edge === 1 ? -1 : 1;
         const shrinkRatio = (pbCfg.shrinkPct ?? 7.5) / 100;
         const fadeStrength = (pbCfg.backdropFade ?? 84) / 100;
         const styleMode = pbCfg.style || 'glide';
+        const targetRadius = pbCfg.cornerRadius ?? 24;
 
         const pair = getPredictiveBackElements(layer);
         if (pair) {
           if (pair.sheet) {
+            if (!pair.sheet.classList.contains('is-scrubbing')) {
+              pair.sheet.classList.add('is-scrubbing');
+            }
+            pair.sheet.style.transition = 'none';
             if (pair.isFullPage) {
               // Dedicated Settings Full Page
               const sc = 1 - eased * shrinkRatio;
               if (styleMode === 'scale') {
                 pair.sheet.style.transformOrigin = 'center center';
                 pair.sheet.style.transform = `scale(${sc.toFixed(4)})`;
-                pair.sheet.style.borderRadius = `${(eased * (pbCfg.cornerRadius ?? 24)).toFixed(1)}px`;
+                pair.sheet.style.borderRadius = `${(eased * targetRadius).toFixed(1)}px`;
               } else if (styleMode === 'card') {
                 const tx = dir * eased * Math.min(w * 0.24, (pbCfg.downTravel || 116) * 0.72);
                 pair.sheet.style.transformOrigin = edge === 1 ? 'left center' : 'right center';
                 pair.sheet.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${sc.toFixed(4)})`;
-                pair.sheet.style.borderRadius = `${(eased * (pbCfg.cornerRadius ?? 24)).toFixed(1)}px`;
+                pair.sheet.style.borderRadius = `${(eased * targetRadius).toFixed(1)}px`;
               } else {
                 // 'glide' & 'slide': smooth native page push-back to the right
                 const tx = eased * Math.max(w * 0.42, pbCfg.downTravel || 116);
                 pair.sheet.style.transformOrigin = 'center center';
-                pair.sheet.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${(1 - eased * shrinkRatio * 0.45).toFixed(4)})`;
-                pair.sheet.style.borderRadius = `${(eased * (pbCfg.cornerRadius ?? 24)).toFixed(1)}px`;
+                pair.sheet.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${(1 - eased * shrinkRatio * 0.65).toFixed(4)})`;
+                pair.sheet.style.borderRadius = `${(eased * targetRadius).toFixed(1)}px`;
               }
             } else {
               const baseY = layer === 'meal-chat' ? mealChatCurrentY : 0;
               const sc = 1 - eased * shrinkRatio;
+              const baseR = pair.baseRadius || 26;
+              const liveR = baseR + eased * (targetRadius - baseR);
               if (styleMode === 'slide') {
                 const tx = dir * eased * (pbCfg.downTravel || 116);
                 pair.sheet.style.transformOrigin = 'center center';
                 pair.sheet.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), ${baseY.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
               } else if (styleMode === 'card') {
-                const tx = dir * eased * Math.min(54, (pbCfg.downTravel || 116) * 0.42);
-                const ty = baseY + eased * ((pbCfg.downTravel || 116) * 0.35);
+                const tx = dir * eased * Math.min(64, (pbCfg.downTravel || 116) * 0.46);
+                const ty = baseY + eased * ((pbCfg.downTravel || 116) * 0.34);
                 pair.sheet.style.transformOrigin = edge === 1 ? 'left center' : 'right center';
                 pair.sheet.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
               } else if (styleMode === 'scale') {
                 pair.sheet.style.transformOrigin = layer === 'popover' ? 'top center' : 'center center';
                 pair.sheet.style.transform = `translate3d(-50%, ${baseY.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
               } else {
-                // 'glide' (default solid sheet downward glide)
-                const mult = layer === 'popover' ? 0.25 : 1;
+                // 'glide': centered shrink + gentle directional back pull + downward glide
+                const mult = layer === 'popover' ? 0.35 : 0.72;
+                const tx = dir * eased * Math.min(20, (pbCfg.downTravel || 116) * 0.14);
                 const ty = baseY + eased * Math.max(16, (pbCfg.downTravel || 116) * mult);
-                pair.sheet.style.transformOrigin = layer === 'popover' ? 'top center' : 'center bottom';
-                pair.sheet.style.transform = `translate3d(-50%, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+                pair.sheet.style.transformOrigin = layer === 'popover' ? 'top center' : 'center center';
+                pair.sheet.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
               }
+              pair.sheet.style.borderRadius = `${Math.max(8, liveR).toFixed(1)}px`;
             }
           }
           if (pair.back) {
+            pair.back.style.transition = 'none';
             pair.back.style.opacity = Math.max(0.05, 1 - eased * fadeStrength).toFixed(3);
           }
         } else if (layer === 'profile-tab') {
@@ -17580,14 +17657,20 @@
 
       window.__macBackProgress = function (rawP, edge) {
         nativePredBackActive = true;
-        if (getPbCfg().enabled === false) return;
+        if (getPbCfg().enabled === false) {
+          armPredBackWatchdog();
+          return;
+        }
         if (!activePredBack) window.__macBackStart(edge, true);
         if (!activePredBack) return;
-        if (rawP > 0.01) activePredBack.live = true;
-        if (activePredBack.live) applyPredictiveBackFrame(rawP);
+        if (edge !== undefined && edge !== null) {
+          activePredBack.edge = Number(edge) === 1 ? 1 : 0;
+        }
+        applyPredictiveBackFrame(rawP);
       };
 
       window.__macBackCancel = function () {
+        clearPredBackWatchdog();
         nativePredBackActive = false;
         if (!activePredBack) return;
         const { layer } = activePredBack;
@@ -17597,6 +17680,7 @@
       };
 
       window.__macBackCommit = function () {
+        clearPredBackWatchdog();
         nativePredBackActive = false;
         const cur = activePredBack;
         activePredBack = null;
@@ -17609,8 +17693,6 @@
           resetPredictiveBackVisuals(cur.layer, false);
         }
         const handled = window.__macHandleBack();
-        // Drop drag styles after closing so the sheet animates out and reopens cleanly
-        if (cur) resetPredictiveBackVisuals(cur.layer, true);
         syncNativeBackState(true);
         return handled;
       };
@@ -17650,6 +17732,7 @@
           if (pbCfg.enabled === false) return;
           if (!e.isPrimary || activePredBack || nativePredBackActive) return;
           if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          if (e.target && typeof e.target.closest === 'function' && e.target.closest('#pb-demo-stage, .studio-sandbox-stage, .studio-os-stage')) return;
           const layer = getTopPredictiveBackLayer();
           if (!isPopupLayer(layer)) return;
           const rect = shell.getBoundingClientRect();
@@ -17707,8 +17790,10 @@
           active = false;
           aborted = false;
           if (!wasActive || nativePredBackActive) return;
-          // A cancelled pointer must still snap the sheet back and release activePredBack
-          if (isCancelEv) { window.__macBackCancel(); return; }
+          if (isCancelEv) {
+            window.__macBackCancel();
+            return;
+          }
           const pbCfg = getPbCfg();
           const commitRatio = (pbCfg.commitThreshold || 34) / 100;
           const flickVel = pbCfg.flickVelocity || 420;
@@ -17721,27 +17806,48 @@
           }
         };
 
-        // Stop the browser claiming the horizontal drag (which fires pointercancel)
-        shell.addEventListener('touchmove', (e) => {
-          if (pid === null || aborted || e.touches.length !== 1) return;
-          const dx = Math.abs(e.touches[0].clientX - startX);
-          const dy = Math.abs(e.touches[0].clientY - startY);
-          if (dx >= dy && e.cancelable) e.preventDefault();
-        }, { capture: true, passive: false });
-
         window.addEventListener('pointerup', finishEdgeBack, { passive: true });
         window.addEventListener('pointercancel', finishEdgeBack, { passive: true });
+        window.addEventListener('blur', () => {
+          if (activePredBack || nativePredBackActive) {
+            window.__macBackCancel();
+          }
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && (activePredBack || nativePredBackActive)) {
+            window.__macBackCancel();
+          }
+        });
       }
 
       window.__macHandleBack = function () {
+        clearPredBackWatchdog();
+        nativePredBackActive = false;
+        if (activePredBack) {
+          const prevLayer = activePredBack.layer;
+          activePredBack = null;
+          resetPredictiveBackVisuals(prevLayer, false);
+        }
         if (isCardEditMode) { exitCardEditMode(); return true; }
         if (isMealChatOpen) { if (isGeminiSetupOpen) { setGeminiSetupOpen(false, true); return true; } setMealChatPageOpen(false); return true; }
         if (isAdvSettingsOpen) { closeAdvSettingsSheet(); return true; }
         if (isAddSheetOpen) { closeAddProfileSheet(); return true; }
         if (isResetSheetOpen) {
           isResetSheetOpen = false;
-          if (DOM.resetSheetBackdrop) DOM.resetSheetBackdrop.classList.remove('open');
-          if (DOM.resetSheet) DOM.resetSheet.classList.remove('open');
+          if (DOM.resetSheetBackdrop) {
+            DOM.resetSheetBackdrop.style.transition = '';
+            DOM.resetSheetBackdrop.style.opacity = '';
+            DOM.resetSheetBackdrop.classList.remove('open');
+          }
+          if (DOM.resetSheet) {
+            DOM.resetSheet.classList.remove('is-scrubbing');
+            DOM.resetSheet.style.transition = '';
+            DOM.resetSheet.style.transform = '';
+            DOM.resetSheet.style.transformOrigin = '';
+            DOM.resetSheet.style.opacity = '';
+            DOM.resetSheet.style.borderRadius = '';
+            DOM.resetSheet.classList.remove('open');
+          }
           syncNativeBackState();
           return true;
         }
@@ -19190,8 +19296,10 @@
           `.ios-seg-indicator, .tabbar-lens { transition: transform ${segMs} ${curve}, box-shadow ${dur(220)} ease; }`,
           `.ios-slider { transition: transform ${slReb} ${curve}; }`,
           `.pages-track { transition: transform ${pgMs} ${curve}; }`,
-          `.ios-add-sheet, .ios-add-sheet.open, .meal-chat-page, .meal-chat-page.open, .ios-settings-page, .ios-settings-page.open { transition: transform ${shMs} ${curve}, opacity ${dur(320)} ${curve}, visibility 0s linear 0s, border-radius ${dur(240)} ease; }`,
-          `.ios-delete-sheet, .ios-delete-sheet.open, .ios-glass-popover, .ios-glass-popover.open { transition: transform ${shMs} ${curve}, opacity ${dur(300)} ${curve}, visibility 0s linear 0s; }`,
+          `.ios-add-sheet, .meal-chat-page, .ios-settings-page { transition: transform ${shMs} ${curve}, opacity ${dur(320)} ${curve}, visibility 0s linear ${shMs}, border-radius ${dur(240)} ease; }`,
+          `.ios-add-sheet.open, .meal-chat-page.open, .ios-settings-page.open { transition: transform ${shMs} ${curve}, opacity ${dur(320)} ${curve}, visibility 0s linear 0s, border-radius ${dur(240)} ease; }`,
+          `.ios-delete-sheet, .ios-glass-popover { transition: transform ${shMs} ${curve}, opacity ${dur(300)} ${curve}, visibility 0s linear ${shMs}, border-radius ${dur(240)} ease; }`,
+          `.ios-delete-sheet.open, .ios-glass-popover.open { transition: transform ${shMs} ${curve}, opacity ${dur(300)} ${curve}, visibility 0s linear 0s, border-radius ${dur(240)} ease; }`,
           `.intake-progress-fill, .split-bar-seg { transition: width ${barMs} ${curve}, background-color 0.24s ease; }`,
           `.adv-acc-body, .ios-collapse { transition: grid-template-rows ${accMs} ${curve}, height ${accMs} ${curve}; }`,
           `.ios-switch-thumb { transition: transform ${swMs} ${curve}; }`,
@@ -19420,49 +19528,78 @@
           pill.addEventListener('pointercancel', endBox);
         }
 
-        // Live Draggable Predictive Back Demo
+        // Live Draggable Predictive Back Demo (1:1 Match with applyPredictiveBackFrame)
         const pbDemo = _byId('pb-demo-sheet');
         const pbBack = _byId('pb-demo-backdrop');
+        let pbDemoPulseTimer = null;
+        const applyPbDemoAt = (rawP, dir = 1, instant = true) => {
+          if (!pbDemo) return;
+          const pb = getPbCfg();
+          const p = Math.max(0, Math.min(1, rawP));
+          const eased = 1 - Math.pow(1 - p, pb.easePower || 1.45);
+          const sc = 1 - eased * ((pb.shrinkPct ?? 7.5) / 100);
+          const travel = (pb.downTravel || 116) * 0.45;
+          pbDemo.style.transition = instant ? 'none' : 'transform 0.28s cubic-bezier(0.22,1,0.36,1), border-radius 0.24s ease';
+          if (pb.style === 'slide') {
+            pbDemo.style.transformOrigin = 'center center';
+            pbDemo.style.transform = `translate3d(${(dir * eased * travel).toFixed(1)}px, 0, 0) scale(${sc.toFixed(4)})`;
+          } else if (pb.style === 'card') {
+            pbDemo.style.transformOrigin = dir < 0 ? 'left center' : 'right center';
+            pbDemo.style.transform = `translate3d(${(dir * eased * travel * 0.65).toFixed(1)}px, ${(eased * 16).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+          } else if (pb.style === 'scale') {
+            pbDemo.style.transformOrigin = 'center center';
+            pbDemo.style.transform = `scale(${sc.toFixed(4)})`;
+          } else {
+            pbDemo.style.transformOrigin = 'center center';
+            pbDemo.style.transform = `translate3d(${(dir * eased * 10).toFixed(1)}px, ${(eased * travel * 0.62).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+          }
+          pbDemo.style.borderRadius = `${Math.max(8, 18 + eased * ((pb.cornerRadius ?? 24) - 18)).toFixed(1)}px`;
+          if (pbBack) {
+            pbBack.style.transition = instant ? 'none' : 'opacity 0.24s ease';
+            pbBack.style.opacity = Math.max(0.05, 1 - eased * ((pb.backdropFade ?? 84) / 100)).toFixed(3);
+          }
+        };
+        const resetPbDemo = () => {
+          if (!pbDemo) return;
+          pbDemo.classList.remove('is-dragging');
+          pbDemo.style.transition = 'transform 0.36s cubic-bezier(0.22,1,0.36,1), border-radius 0.24s ease';
+          pbDemo.style.transform = '';
+          pbDemo.style.transformOrigin = '';
+          pbDemo.style.borderRadius = '';
+          if (pbBack) {
+            pbBack.style.transition = 'opacity 0.28s ease';
+            pbBack.style.opacity = '';
+          }
+        };
+        const pulsePbDemoPreview = () => {
+          if (!pbDemo) return;
+          clearTimeout(pbDemoPulseTimer);
+          applyPbDemoAt(0.68, 1, false);
+          pbDemoPulseTimer = setTimeout(resetPbDemo, 950);
+        };
         if (pbDemo) {
           let pid = null, sx = 0;
           pbDemo.addEventListener('pointerdown', (e) => {
             if (!e.isPrimary) return;
+            e.stopPropagation();
+            clearTimeout(pbDemoPulseTimer);
             pid = e.pointerId; sx = e.clientX;
-            pbDemo.style.transition = '';
+            pbDemo.style.transition = 'none';
             pbDemo.classList.add('is-dragging');
             try { pbDemo.setPointerCapture(pid); } catch (_) {}
             haptic(5);
           });
           pbDemo.addEventListener('pointermove', (e) => {
             if (pid === null || e.pointerId !== pid) return;
-            const pb = getPbCfg();
             const dx = e.clientX - sx;
             const rawP = Math.max(0, Math.min(1, Math.abs(dx) / 140));
-            const eased = 1 - Math.pow(1 - rawP, pb.easePower || 1.45);
-            const sc = 1 - eased * ((pb.shrinkPct ?? 7.5) / 100);
-            const dir = dx < 0 ? -1 : 1;
-            const travel = (pb.downTravel || 116) * 0.45;
-            if (pb.style === 'slide') {
-              pbDemo.style.transform = `translate3d(${(dir * eased * travel).toFixed(1)}px, 0, 0) scale(${sc.toFixed(4)})`;
-            } else if (pb.style === 'card') {
-              pbDemo.style.transform = `translate3d(${(dir * eased * travel * 0.7).toFixed(1)}px, ${(eased * 16).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-            } else if (pb.style === 'scale') {
-              pbDemo.style.transform = `scale(${sc.toFixed(4)})`;
-            } else {
-              pbDemo.style.transform = `translate3d(0, ${(eased * travel * 0.6).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-            }
-            pbDemo.style.borderRadius = `${(18 + eased * ((pb.cornerRadius ?? 24) - 18)).toFixed(1)}px`;
-            if (pbBack) pbBack.style.opacity = Math.max(0.05, 1 - eased * ((pb.backdropFade ?? 84) / 100)).toFixed(3);
+            applyPbDemoAt(rawP, dx < 0 ? -1 : 1, true);
           });
           const endPb = (e) => {
             if (pid === null || (e && e.pointerId !== undefined && e.pointerId !== pid)) return;
             try { if (pbDemo.hasPointerCapture && pbDemo.hasPointerCapture(pid)) pbDemo.releasePointerCapture(pid); } catch (_) {}
             pid = null;
-            pbDemo.classList.remove('is-dragging');
-            pbDemo.style.transition = 'transform 0.36s cubic-bezier(0.22,1,0.36,1), border-radius 0.24s ease';
-            pbDemo.style.transform = '';
-            pbDemo.style.borderRadius = '';
-            if (pbBack) pbBack.style.opacity = '';
+            resetPbDemo();
           };
           pbDemo.addEventListener('pointerup', endPb);
           pbDemo.addEventListener('pointercancel', endPb);
@@ -19586,6 +19723,7 @@
             as.predictiveBack.style = pbBtn.dataset.pbStyle;
             scheduleSave(true);
             syncAnimStudioUI();
+            pulsePbDemoPreview();
             haptic(8);
           }
         });
@@ -19671,11 +19809,11 @@
         bindSl('slider-pb-edge',   (v) => { state.animStudio.predictiveBack.edgeZonePx = Math.round(v); setText(_byId('val-pb-edge'), `${Math.round(v)}px`); }, false);
         bindSl('slider-pb-thresh', (v) => { const r = Math.round(v); state.animStudio.predictiveBack.commitThreshold = r; setText(_byId('val-pb-thresh'), `${r}%`); }, false);
         bindSl('slider-pb-vel',    (v) => { state.animStudio.predictiveBack.flickVelocity = Math.round(v); setText(_byId('val-pb-vel'), `${Math.round(v)} px/s`); }, false);
-        bindSl('slider-pb-down',   (v) => { state.animStudio.predictiveBack.downTravel = Math.round(v); setText(_byId('val-pb-down'), `${Math.round(v)}px`); }, false);
-        bindSl('slider-pb-shrink', (v) => { state.animStudio.predictiveBack.shrinkPct = Number(v.toFixed(1)); setText(_byId('val-pb-shrink'), `${v.toFixed(1)}%`); }, false);
-        bindSl('slider-pb-fade',   (v) => { state.animStudio.predictiveBack.backdropFade = Math.round(v); setText(_byId('val-pb-fade'), `${Math.round(v)}%`); }, false);
-        bindSl('slider-pb-radius', (v) => { state.animStudio.predictiveBack.cornerRadius = Math.round(v); setText(_byId('val-pb-radius'), `${Math.round(v)}px`); }, false);
-        bindSl('slider-pb-ease',   (v) => { state.animStudio.predictiveBack.easePower = Number(v.toFixed(2)); setText(_byId('val-pb-ease'), v.toFixed(2)); }, false);
+        bindSl('slider-pb-down',   (v) => { state.animStudio.predictiveBack.downTravel = Math.round(v); setText(_byId('val-pb-down'), `${Math.round(v)}px`); pulsePbDemoPreview(); }, false);
+        bindSl('slider-pb-shrink', (v) => { state.animStudio.predictiveBack.shrinkPct = Number(v.toFixed(1)); setText(_byId('val-pb-shrink'), `${v.toFixed(1)}%`); pulsePbDemoPreview(); }, false);
+        bindSl('slider-pb-fade',   (v) => { state.animStudio.predictiveBack.backdropFade = Math.round(v); setText(_byId('val-pb-fade'), `${Math.round(v)}%`); pulsePbDemoPreview(); }, false);
+        bindSl('slider-pb-radius', (v) => { state.animStudio.predictiveBack.cornerRadius = Math.round(v); setText(_byId('val-pb-radius'), `${Math.round(v)}px`); pulsePbDemoPreview(); }, false);
+        bindSl('slider-pb-ease',   (v) => { state.animStudio.predictiveBack.easePower = Number(v.toFixed(2)); setText(_byId('val-pb-ease'), v.toFixed(2)); pulsePbDemoPreview(); }, false);
 
         bindSl('slider-sh-speed',   (v) => { const r = Math.round(v); state.animStudio.sheets.openCloseMs = r; setText(_byId('val-sh-speed'), `${r}ms`); }, true);
         bindSl('slider-tab-speed',  (v) => { state.animStudio.sheets.tabCollapseMs = Math.round(v); setText(_byId('val-tab-speed'), `${Math.round(v)}ms`); }, true);
